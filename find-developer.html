@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — Find a developer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="find-developer.html" class="nav-link active">New project</a>
+        <a href="project-description.html" class="nav-link">My projects</a>
+        <a href="client-payment-history.html" class="nav-link">Payments</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Client workspace</span>
+        <span class="avatar-circle">RS</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="page-title-block">
+      <span class="eyebrow">Client workspace / New project</span>
+      <h1>Find a developer</h1>
+      <p>Compare 3D specialists by discipline, ratings, and typical first-draft time.</p>
+    </div>
+
+    <!-- 4-Step Stepper -->
+    <div class="stepper-4">
+      <a href="find-developer.html" class="step-card active"><span class="step-badge">01</span><span>Developer</span></a>
+      <a href="project-description.html" class="step-card"><span class="step-badge">02</span><span>Project brief</span></a>
+      <a href="share-resources.html" class="step-card"><span class="step-badge">03</span><span>Resources</span></a>
+      <a href="payment.html" class="step-card"><span class="step-badge">04</span><span>Payment</span></a>
+    </div>
+
+    <!-- Filter & Search -->
+    <div class="filter-bar">
+      <div class="pill-row" data-pill-group data-target=".dev-select-card">
+        <button type="button" class="filter-pill active" data-filter="all">All specialties</button>
+        <button type="button" class="filter-pill" data-filter="architectural">Architectural</button>
+        <button type="button" class="filter-pill" data-filter="interior">Interior</button>
+        <button type="button" class="filter-pill" data-filter="product">Product</button>
+        <button type="button" class="filter-pill" data-filter="animation">Animation</button>
+      </div>
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Search by developer name" data-search-target=".dev-select-card" />
+      </div>
+    </div>
+
+    <div class="flex-between mt-3 mb-2 text-xs text-muted">
+      <span>3 developers</span>
+      <span>Sort: <strong style="color:var(--text)">Recommended ▾</strong></span>
+    </div>
+
+    <!-- 3 Developer Cards -->
+    <div class="grid-3">
+      <article class="card-lavender dev-select-card" data-tags="architectural">
+        <div class="flex-between">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--lavender-pill);display:grid;place-items:center">🏠</div>
+          <span class="badge badge-lavender-dark dev-status-badge">✓ Selected</span>
+        </div>
+        <h3 class="mt-3" style="font-size:21px">Chinmay Yannawar</h3>
+        <div class="text-xs mt-1" style="font-weight:600;color:#4A385C">Architectural visualization</div>
+        <p class="text-xs text-muted mt-2">Exterior and interior renders for villas, apartments, and commercial spaces.</p>
+        <div class="grid-3 mt-3" style="gap:10px">
+          <div><div style="font-size:17px;font-weight:700">4.9</div><div class="text-xs text-muted">Rating</div></div>
+          <div><div style="font-size:17px;font-weight:700">62</div><div class="text-xs text-muted">Projects</div></div>
+          <div><div style="font-size:17px;font-weight:700">52 hrs</div><div class="text-xs text-muted">First draft</div></div>
+        </div>
+        <div class="text-xs text-muted mt-3">Blender · 3ds Max</div>
+        <div class="flex gap-2 mt-3">
+          <a href="admin/developer-details.html" class="btn btn-plum btn-sm dev-prof-btn">View profile ↗</a>
+          <button type="button" class="btn btn-lavender btn-sm" data-select-dev style="display:none">Select</button>
+        </div>
+      </article>
+
+      <article class="card dev-select-card" data-tags="interior product">
+        <div class="flex-between">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--surface-pill);display:grid;place-items:center">📦</div>
+          <span class="badge badge-success dev-status-badge">Available</span>
+        </div>
+        <h3 class="mt-3" style="font-size:21px">Rohan Kulkarni</h3>
+        <div class="text-xs text-muted mt-1" style="font-weight:600">Interior 3D design</div>
+        <p class="text-xs text-muted mt-2">Furniture layouts, lighting, and material studies for homes and offices.</p>
+        <div class="grid-3 mt-3" style="gap:10px">
+          <div><div style="font-size:17px;font-weight:700">4.8</div><div class="text-xs text-muted">Rating</div></div>
+          <div><div style="font-size:17px;font-weight:700">47</div><div class="text-xs text-muted">Projects</div></div>
+          <div><div style="font-size:17px;font-weight:700">68 hrs</div><div class="text-xs text-muted">First draft</div></div>
+        </div>
+        <div class="text-xs text-dim mt-3">SketchUp · V-Ray</div>
+        <div class="flex gap-2 mt-3">
+          <a href="admin/developer-details.html" class="btn btn-outline btn-sm dev-prof-btn">View profile ↗</a>
+          <button type="button" class="btn btn-lavender btn-sm" data-select-dev>Select</button>
+        </div>
+      </article>
+
+      <article class="card dev-select-card" data-tags="animation">
+        <div class="flex-between">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--surface-pill);display:grid;place-items:center">🎞</div>
+          <span class="badge badge-success dev-status-badge">Available</span>
+        </div>
+ 
+
+    <div class="flex-between mt-4">
+      <a href="index.html" class="btn btn-outline">Save for later</a>
+      <a href="project-description.html" class="btn btn-lavender">Continue to project brief →</a>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / Client workspace</span>
+      <div class="footer-links">
+        <a href="#">Help center</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </footer>
+  <script src="js/app.js"></script>
+</body>
+</html>
