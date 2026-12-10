@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D Admin — Clients</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <div>
+        <a href="../index.html" class="brand">ARC<span>3D</span></a>
+        <div class="text-xs text-dim" style="letter-spacing:0.06em;margin-top:4px">ADMIN WORKSPACE</div>
+        <div class="admin-nav-label">MARKETPLACE</div>
+        <nav class="admin-nav">
+          <a href="clients.html" class="active">👥 Clients</a>
+          <a href="developers.html">&lt;/&gt; Developers</a>
+          <a href="projects.html">📦 Projects</a>
+          <a href="projects.html#analytics">📈 Analytics</a>
+        </nav>
+      </div>
+      <div class="admin-ops-box">
+        <div class="text-sm" style="font-weight:600">🛡 Operations</div>
+        <div class="text-xs text-dim mt-1">Internal access</div>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div>Workspace &nbsp;/&nbsp; <strong style="color:var(--text)">Clients</strong></div>
+        <div class="flex items-center gap-2">
+          <span>07 Dec 2026</span>
+          <span class="badge badge-neutral">Sample data</span>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <div class="flex-between flex-wrap mb-3">
+          <div>
+            <span class="eyebrow">Admin / Clients</span>
+            <h1 class="mt-1" style="font-size:34px">Clients</h1>
+            <p class="text-sm text-muted mt-1">Find client accounts and review their project and payment history.</p>
+          </div>
+          <button type="button" class="btn btn-lavender btn-sm">Export CSV ↓</button>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="text-xs text-muted">Active clients</div>
+            <div class="stat-num">124</div>
+            <div class="text-xs text-dim">Placed a project in the last 30 days</div>
+          </div>
+          <div class="card">
+            <div class="text-xs text-muted">New clients</div>
+            <div class="stat-num">28</div>
+            <div class="text-xs text-dim">Joined in the last 30 days</div>
+          </div>
+          <div class="card">
+            <div class="text-xs text-muted">Open invoices</div>
+            <div class="stat-num">7</div>
+            <div class="text-xs" style="color:var(--warning-fg)">Awaiting client payment</div>
+          </div>
+        </div>
+
+        <section class="table-card mt-4">
+          <div class="flex-between flex-wrap">
+            <div>
+              <h3>Client directory</h3>
+              <p class="text-xs text-dim mt-1">Accounts, project activity and billing status</p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <div class="search-input-wrap" style="min-width:210px">
+                <span class="search-icon">🔍</span>
+                <input type="text" placeholder="Search by name or email" data-search-target=".client-row" style="padding-top:8px;padding-bottom:8px;font-size:12px" />
+              </div>
+              <button type="button" class="btn btn-surface btn-sm">All account statuses ▾</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Account ID</th>
+                  <th>Projects</th>
+                  <th>Paid to date</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="client-row">
+                  <td><strong>Riya Sharma</strong><div class="text-xs text-dim">riya.sharma@example.com</div></td>
+                  <td class="text-muted">CL-1001</td>
+                  <td>3</td>
+                  <td>₹24,779</td>
+                  <td><span class="badge badge-warning">1 open invoice</span></td>
+                  <td><a href="client-details.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="client-row">
+                  <td><strong>Anthony D'Souza</strong><div class="text-xs text-dim">anthony.dsouza@example.com</div></td>
+                  <td class="text-muted">CL-1018</td>
+                  <td>2</td>
+                  <td>₹18,880</td>
+                  <td><span class="badge badge-success">Active</span></td>
+                  <td><a href="client-details.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="client-row">
+                  <td><strong>Neha Patel</strong><div class="text-xs text-dim">neha.patel@example.com</div></td>
+                  <td class="text-muted">CL-1024</td>
+                  <td>4</td>
+                  <td>₹46,020</td>
+                  <td><span class="badge badge-success">Active</span></td>
+                  <td><a href="client-details.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="client-row">
+                  <td><strong>Aarav Mehta</strong><div class="text-xs text-dim">aarav.mehta@example.com</div></td>
+                  <td class="text-muted">CL-1031</td>
+                  <td>1</td>
+                  <td>₹15,339</td>
+                  <td><span class="badge badge-success">Active</span></td>
+                  <td><a href="client-details.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="client-row">
+                  <td><strong>Ananya Rao</strong><div class="text-xs text-dim">ananya.rao@example.com</div></td>
+                  <td class="text-muted">CL-1042</td>
+                  <td>0</td>
+                  <td>₹0</td>
+                  <td><span class="badge badge-info">New</span></td>
+                  <td><a href="client-details.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="client-row">
+                  <td><strong>Kabir Shah</strong><div class="text-xs text-dim">kabir.shah@example.com</div></td>
+                  <td class="text-muted">CL-1056</td>
+                  <td>2</td>
+                  <td>₹28,318</td>
+                  <td><span class="badge badge-neutral">Inactive</span></td>
+                  <td><a href="client-details.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="client-row">
+                  <td><strong>Ishita Nair</strong><div class="text-xs text-dim">ishita.nair@example.com</div></td>
+                  <td class="text-muted">CL-1061</td>
+                  <td>1</td>
+                  <td>₹9,440</td>
+                  <td><span class="badge badge-success">Active</span></td>
+                  <td><a href="client-details.html" class="text-accent">→</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span>Showing 1–7 of 124 active or recently reviewed accounts</span>
+            <div class="flex gap-1">
+              <button type="button" class="page-btn">‹ Previous</button>
+              <button type="button" class="page-btn active">1</button>
+              <button type="button" class="page-btn">Next ›</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="../js/app.js"></script>
+</body>
+</html>

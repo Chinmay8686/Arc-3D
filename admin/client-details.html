@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D Admin — Client details</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <div>
+        <a href="../index.html" class="brand">ARC<span>3D</span></a>
+        <div class="text-xs text-dim" style="letter-spacing:0.06em;margin-top:4px">ADMIN WORKSPACE</div>
+        <div class="admin-nav-label">MARKETPLACE</div>
+        <nav class="admin-nav">
+          <a href="clients.html" class="active">👥 Clients</a>
+          <a href="developers.html">&lt;/&gt; Developers</a>
+          <a href="projects.html">📦 Projects</a>
+          <a href="projects.html#analytics">📈 Analytics</a>
+        </nav>
+      </div>
+      <div class="admin-ops-box">
+        <div class="text-sm" style="font-weight:600">🛡 Operations</div>
+        <div class="text-xs text-dim mt-1">Internal access</div>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div>Workspace &nbsp;/&nbsp; <strong style="color:var(--text)">Client details</strong></div>
+        <div class="flex items-center gap-2">
+          <span>07 Dec 2026</span>
+          <span class="badge badge-neutral">Sample data</span>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <div class="flex-between flex-wrap mb-3">
+          <div>
+            <span class="eyebrow">Admin / Clients</span>
+            <h1 class="mt-1" style="font-size:34px">Riya Sharma</h1>
+            <p class="text-sm text-muted mt-1">Review this client's account, projects and invoices.</p>
+          </div>
+          <a href="#invoices" class="btn btn-surface btn-sm">View invoices ↓</a>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="flex-between">
+              <div>
+                <h3>Client account</h3>
+                <div class="text-xs text-accent mt-1">CL-1001</div>
+              </div>
+              <span class="badge badge-success">Active</span>
+            </div>
+            <hr class="divider" />
+            <div class="grid-3">
+              <div><div class="text-xs text-dim">Email</div><div class="text-xs mt-1">riya.sharma@example.com</div></div>
+              <div><div class="text-xs text-dim">Account role</div><div class="text-xs mt-1">Client</div></div>
+              <div><div class="text-xs text-dim">Billing country</div><div class="text-xs mt-1">India</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>At a glance</h3>
+            <div class="grid-3 mt-3">
+              <div><div style="font-size:24px;font-weight:700">3</div><div class="text-xs text-dim">Projects</div></div>
+              <div><div style="font-size:24px;font-weight:700">₹24,779</div><div class="text-xs text-dim">Total paid</div></div>
+              <div><div style="font-size:24px;font-weight:700">₹4,720</div><div class="text-xs text-dim">Open invoice</div></div>
+            </div>
+            <p class="text-xs mt-3" style="color:var(--warning-fg)">Retail walkthrough has one invoice awaiting payment.</p>
+          </div>
+        </div>
+
+        <section class="table-card mt-4">
+          <h3>Recent projects</h3>
+          <p class="text-xs text-dim mt-1">Latest requests and delivery activity</p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>Reference</th>
+                  <th>Developer</th>
+                  <th>Stage</th>
+                  <th>Due / Activity</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Two-storey family villa</strong></td>
+                  <td class="text-muted">ARC-1052</td>
+                  <td>Chinmay Yannawar</td>
+                  <td><span class="badge badge-purple">Awaiting response</span></td>
+                  <td class="text-muted">19 Dec 2026</td>
+                </tr>
+                <tr>
+                  <td><strong>Ceramic product renders</strong></td>
+                  <td class="text-muted">INV-1046</td>
+                  <td class="text-dim">—</td>
+                  <td><span class="badge badge-success">Delivered</span></td>
+                  <td class="text-muted">21 Nov 2026</td>
+                </tr>
+                <tr>
+                  <td><strong>Retail walkthrough</strong></td>
+                  <td class="text-muted">INV-1041</td>
+                  <td class="text-dim">—</td>
+                  <td><span class="badge badge-warning">Awaiting payment</span></td>
+                  <td class="text-muted">11 Nov 2026</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="table-card mt-4" id="invoices">
+          <h3>Invoices</h3>
+          <p class="text-xs text-dim mt-1">Client charges and payment status</p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Invoice ID</th>
+                  <th>Project</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Invoice date</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>INV-1052</strong></td>
+                  <td class="text-muted">Two-storey family villa</td>
+                  <td>₹15,339</td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td class="text-muted">5 Dec 2026</td>
+                </tr>
+                <tr>
+                  <td><strong>INV-1046</strong></td>
+                  <td class="text-muted">Ceramic product renders</td>
+                  <td>₹9,440</td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td class="text-muted">21 Nov 2026</td>
+                </tr>
+                <tr>
+                  <td><strong>INV-1041</strong></td>
+                  <td class="text-muted">Retail walkthrough</td>
+                  <td>₹4,720</td>
+                  <td><span class="badge badge-warning">Pending</span></td>
+                  <td class="text-muted">11 Nov 2026</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="../js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D Admin — Projects &amp; payments</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <div>
+        <a href="../index.html" class="brand">ARC<span>3D</span></a>
+        <div class="text-xs text-dim" style="letter-spacing:0.06em;margin-top:4px">ADMIN WORKSPACE</div>
+        <div class="admin-nav-label">MARKETPLACE</div>
+        <nav class="admin-nav">
+          <a href="clients.html">👥 Clients</a>
+          <a href="developers.html">&lt;/&gt; Developers</a>
+          <a href="projects.html" class="active">📦 Projects</a>
+          <a href="#analytics">📈 Analytics</a>
+        </nav>
+      </div>
+      <div class="admin-ops-box">
+        <div class="text-sm" style="font-weight:600">🛡 Operations</div>
+        <div class="text-xs text-dim mt-1">Internal access</div>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div>Workspace &nbsp;/&nbsp; <strong style="color:var(--text)">Projects</strong></div>
+        <div class="flex items-center gap-2">
+          <span>07 Dec 2026</span>
+          <span class="badge badge-neutral">Sample data</span>
+        </div>
+      </header>
+
+      <main class="admin-content" id="analytics">
+        <div class="flex-between flex-wrap mb-3">
+          <div>
+            <span class="eyebrow">Admin / Projects</span>
+            <h1 class="mt-1" style="font-size:34px">Projects &amp; payments</h1>
+            <p class="text-sm text-muted mt-1">Monitor requests, delivery milestones and payment exceptions.</p>
+          </div>
+          <button type="button" class="btn btn-lavender btn-sm">Export CSV ↓</button>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="text-xs text-muted">Open projects</div>
+            <div class="stat-num">24</div>
+            <div class="text-xs text-dim">Requests and deliveries in progress</div>
+          </div>
+          <div class="card">
+            <div class="text-xs text-muted">Awaiting approval</div>
+            <div class="stat-num">8</div>
+            <div class="text-xs text-dim">Client sign-off pending</div>
+          </div>
+          <div class="card">
+            <div class="text-xs text-muted">Payment exceptions</div>
+            <div class="stat-num">3</div>
+            <div class="text-xs" style="color:var(--warning-fg)">Unpaid or failed transactions</div>
+          </div>
+        </div>
+
+        <section class="table-card mt-4">
+          <div class="flex-between flex-wrap">
+            <div>
+              <h3>Project ledger</h3>
+              <p class="text-xs text-dim mt-1">Follow the brief, delivery, charge and payout in one place</p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <div class="search-input-wrap" style="min-width:210px">
+                <span class="search-icon">🔍</span>
+                <input type="text" placeholder="Search by project or ID" data-search-target=".proj-row" style="padding-top:8px;padding-bottom:8px;font-size:12px" />
+              </div>
+              <button type="button" class="btn btn-surface btn-sm">All project stages ▾</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>Client</th>
+                  <th>Stage</th>
+                  <th>Client charge</th>
+                  <th>Developer payout</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="proj-row">
+                  <td><strong>Two-storey family villa</strong><div class="text-xs text-dim">ARC-1052</div></td>
+                  <td>Riya Sharma</td>
+                  <td><span class="badge badge-purple">Awaiting response</span></td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td>₹11,699.10</td>
+                  <td><a href="../developer-project-description.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="proj-row">
+                  <td><strong>Ceramic lighting collection</strong><div class="text-xs text-dim">ARC-1051</div></td>
+                  <td>Anthony D'Souza</td>
+                  <td><span class="badge badge-info">New request</span></td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td>₹8,100</td>
+                  <td><a href="../project-requests.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="proj-row">
+                  <td><strong>Studio loft interiors</strong><div class="text-xs text-dim">ARC-1049</div></td>
+                  <td>Neha Patel</td>
+                  <td><span class="badge badge-info">New request</span></td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td>₹9,900</td>
+                  <td><a href="../project-requests.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="proj-row">
+                  <td><strong>Ceramic product renders</strong><div class="text-xs text-dim">INV-1046</div></td>
+                  <td>Riya Sharma</td>
+                  <td><span class="badge badge-success">Delivered</span></td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td class="text-dim">—</td>
+                  <td><a href="client-details.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="proj-row">
+                  <td><strong>Retail walkthrough</strong><div class="text-xs text-dim">INV-1041</div></td>
+                  <td>Riya Sharma</td>
+                  <td><span class="badge badge-warning">Awaiting payment</span></td>
+                  <td><span class="badge badge-warning">Pending</span></td>
+                  <td class="text-dim">—</td>
+                  <td><a href="client-details.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="proj-row">
+                  <td><strong>Boutique hotel renders</strong><div class="text-xs text-dim">PO-1038</div></td>
+                  <td>Aarav Mehta</td>
+                  <td><span class="badge badge-success">Completed</span></td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td>₹8,496</td>
+                  <td><a href="developer-details.html" class="text-accent">→</a></td>
+                </tr>
+                <tr class="proj-row">
+                  <td><strong>Showroom concept</strong><div class="text-xs text-dim">PO-1033</div></td>
+                  <td>Kabir Shah</td>
+                  <td><span class="badge badge-success">Completed</span></td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td>₹7,560</td>
+                  <td><a href="developer-details.html" class="text-accent">→</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span>Showing 1–7 projects and related transactions</span>
+            <div class="flex gap-1">
+              <button type="button" class="page-btn">‹ Previous</button>
+              <button type="button" class="page-btn active">1</button>
+              <button type="button" class="page-btn">Next ›</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="../js/app.js"></script>
+</body>
+</html>
