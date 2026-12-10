@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — Developer payment history</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="project-requests.html" class="nav-link">Project requests</a>
+        <a href="upload-project.html" class="nav-link">My projects</a>
+        <a href="developer-payment-history.html" class="nav-link active">Earnings</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Developer workspace</span>
+        <span class="avatar-circle">CY</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="page-title-block">
+      <span class="eyebrow">Developer workspace / Earnings</span>
+      <h1>Payment history</h1>
+      <p>Track released payouts and see which deliveries are still awaiting client approval.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="text-xs text-muted">Paid out</div>
+        <div class="stat-num">₹16,056</div>
+        <div class="text-xs text-dim">Across completed payouts</div>
+      </div>
+      <div class="card">
+        <div class="text-xs text-muted">Awaiting approval</div>
+        <div class="stat-num">₹11,699.10</div>
+        <div class="text-xs text-dim">1 project awaiting client approval</div>
+      </div>
+      <div class="card">
+        <div class="text-xs text-muted">Paid payouts</div>
+        <div class="stat-num">2</div>
+        <div class="text-xs text-dim">Statements available to download</div>
+      </div>
+    </div>
+
+    <section class="table-card mt-4">
+      <div class="flex-between flex-wrap">
+        <h3>Payouts</h3>
+        <div class="flex gap-2 flex-wrap">
+          <button type="button" class="btn btn-surface btn-sm">All statuses ▾</button>
+          <button type="button" class="btn btn-surface btn-sm">Last 90 days ▾</button>
+          <button type="button" class="btn btn-outline btn-sm">Export CSV ↓</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Payout</th>
+              <th>Project</th>
+              <th>Paid date</th>
+              <th>Net payout</th>
+              <th>Status</th>
+              <th>Statement</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>PO-1052</strong></td>
+              <td>Two-storey family villa</td>
+              <td class="text-muted">—</td>
+              <td>₹11,699.10</td>
+              <td><span class="badge badge-warning">Awaiting approval</span></td>
+              <td><a href="upload-project.html" class="text-accent" style="font-weight:600">View project ↗</a></td>
+            </tr>
+            <tr>
+              <td><strong>PO-1038</strong></td>
+              <td>Boutique hotel renders</td>
+              <td class="text-muted">27 Nov 2026</td>
+              <td>₹8,496</td>
+              <td><span class="badge badge-success">Paid</span></td>
+              <td><a href="#" class="text-accent" style="font-weight:600">Download ↓</a></td>
+            </tr>
+            <tr>
+              <td><strong>PO-1033</strong></td>
+              <td>Showroom concept</td>
+              <td class="text-muted">13 Nov 2026</td>
+              <td>₹7,560</td>
+              <td><span class="badge badge-success">Paid</span></td>
+              <td><a href="#" class="text-accent" style="font-weight:600">Download ↓</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-xs text-dim mt-3">Showing 3 payouts</div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / Developer workspace</span>
+      <div class="footer-links">
+        <a href="#">Help center</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </footer>
+  <script src="js/app.js"></script>
+</body>
+</html>
