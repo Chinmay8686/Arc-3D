@@ -271,11 +271,16 @@
   </footer>
 
   <script src="js/app.js"></script>
+  <script src="js/app.js"></script>
   <script>
     (function () {
-      // Seed default demo accounts if none exist in localStorage
       const STORAGE_KEY = 'arc3d_users';
       const SESSION_KEY = 'arc3d_current_user';
+
+      // Read intent passed from index.html (?role=client|developer & ?redirect=...)
+      const urlParams = new URLSearchParams(window.location.search);
+      const initialRole = urlParams.get('role') === 'developer' ? 'developer' : 'client';
+      const customRedirect = urlParams.get('redirect');
 
       const defaultUsers = [
         {
@@ -313,6 +318,15 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
       }
 
+      function getDestination(role) {
+        if (customRedirect && (customRedirect === 'find-developer.html' || customRedirect === 'project-requests.html')) {
+          // Ensure role matches destination
+          if (role === 'developer') return 'project-requests.html';
+          if (role === 'client') return 'find-developer.html';
+        }
+        return role === 'developer' ? 'project-requests.html' : 'find-developer.html';
+      }
+
       // DOM elements
       const tabs = document.querySelectorAll('[data-auth-tab]');
       const signInForm = document.getElementById('signInForm');
@@ -324,10 +338,12 @@
       const signInBtn = document.getElementById('signInBtn');
       const footerPrompt = document.getElementById('footerPrompt');
       const switchAuthLink = document.getElementById('switchAuthLink');
+      const regRole = document.getElementById('regRole');
+      const clientExtraFields = document.getElementById('clientExtraFields');
+      const devExtraFields = document.getElementById('devExtraFields');
 
-      let activeMode = 'client'; // 'client' | 'developer' | 'create'
+      let activeMode = initialRole;
 
-      // Helper: Show / clear inline field errors
       function setFieldError(inputId, errorId, message) {
         const input = document.getElementById(inputId);
         const errorEl = document.getElementById(errorId);
@@ -358,7 +374,13 @@
         authBanner.textContent = message;
       }
 
-      // Switch between Client, Developer, and Create Account
+      function syncCreateRoleFields(roleValue) {
+        regRole.value = roleValue;
+        const isDev = roleValue === 'developer';
+        clientExtraFields.style.display = isDev ? 'none' : 'grid';
+        devExtraFields.style.display = isDev ? 'block' : 'none';
+      }
+
       function switchTab(mode) {
         activeMode = mode;
         clearAllErrors();
@@ -378,11 +400,12 @@
         } else {
           createAccountForm.style.display = 'none';
           signInForm.style.display = 'block';
+          syncCreateRoleFields(mode);
           authEyebrow.textContent = 'Account access';
           authHeading.textContent = 'Sign in to Arc3D';
           authSubtext.textContent = mode === 'developer'
             ? 'Sign in to manage 3D project requests and deliveries.'
-            : 'Choose your workspace to continue.';
+            : 'Sign in to find a developer and start your 3D brief.';
           signInBtn.textContent = mode === 'developer'
             ? 'Sign in as Developer →'
             : 'Sign in as Client →';
@@ -391,27 +414,22 @@
         }
       }
 
+      // Initialize tab based on which button was clicked in index.html
+      switchTab(initialRole);
+
       tabs.forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.authTab));
       });
 
       switchAuthLink.addEventListener('click', (e) => {
         e.preventDefault();
-        switchTab(activeMode === 'create' ? 'client' : 'create');
+        switchTab(activeMode === 'create' ? initialRole : 'create');
       });
-
-      // Toggle Client vs Developer fields inside Create Account
-      const regRole = document.getElementById('regRole');
-      const clientExtraFields = document.getElementById('clientExtraFields');
-      const devExtraFields = document.getElementById('devExtraFields');
 
       regRole.addEventListener('change', () => {
-        const isDev = regRole.value === 'developer';
-        clientExtraFields.style.display = isDev ? 'none' : 'grid';
-        devExtraFields.style.display = isDev ? 'block' : 'none';
+        syncCreateRoleFields(regRole.value);
       });
 
-      // Show / Hide password buttons
       document.querySelectorAll('[data-toggle-pw]').forEach(btn => {
         btn.addEventListener('click', () => {
           const target = document.getElementById(btn.dataset.togglePw);
@@ -422,7 +440,6 @@
         });
       });
 
-      // Email regex validator
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
       // 1. SIGN IN VALIDATION & REDIRECT
@@ -434,7 +451,6 @@
         const passwordVal = document.getElementById('password').value;
         let isValid = true;
 
-        // Validate email format
         if (!emailVal) {
           setFieldError('email', 'emailError', 'Email address is required.');
           isValid = false;
@@ -443,7 +459,6 @@
           isValid = false;
         }
 
-        // Validate password presence & minimum length
         if (!passwordVal) {
           setFieldError('password', 'passwordError', 'Password is required.');
           isValid = false;
@@ -454,7 +469,6 @@
 
         if (!isValid) return;
 
-        // Verify against stored users
         const users = getUsers();
         const matchedUser = users.find(u => u.email.toLowerCase() === emailVal);
 
@@ -476,7 +490,6 @@
           return;
         }
 
-        // Store authenticated session
         localStorage.setItem(SESSION_KEY, JSON.stringify({
           name: matchedUser.name,
           email: matchedUser.email,
@@ -484,13 +497,10 @@
           signedInAt: new Date().toISOString()
         }));
 
-        showBanner('success', `Welcome back, ${matchedUser.name}! Redirecting to your workspace...`);
+        showBanner('success', `Welcome back, ${matchedUser.name}! Redirecting...`);
 
-        // Redirect validated user to find-developer.html (or project-requests.html for developers)
         setTimeout(() => {
-          window.location.href = matchedUser.role === 'developer'
-            ? 'project-requests.html'
-            : 'find-developer.html';
+          window.location.href = getDestination(matchedUser.role);
         }, 650);
       });
 
@@ -528,7 +538,6 @@
           isValid = false;
         }
 
-        // Developer-specific validation
         let specialty = '', turnaround = '', software = '', portfolio = '';
         if (role === 'developer') {
           specialty = document.getElementById('regSpecialty').value;
@@ -550,7 +559,6 @@
           }
         }
 
-        // Strong password validation (min 8 chars, at least 1 letter & 1 number)
         if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
           setFieldError('regPassword', 'regPasswordError', 'Use at least 8 characters with 1 letter and 1 number.');
           isValid = false;
@@ -573,7 +581,6 @@
 
         if (!isValid) return;
 
-        // Save new Arc3D user
         const newUser = {
           name,
           email,
@@ -595,7 +602,7 @@
 
         const users = getUsers();
         users.push(newUser);
-        saveUsers(users); 
+        saveUsers(users);
 
         localStorage.setItem(SESSION_KEY, JSON.stringify({
           name: newUser.name,
@@ -604,20 +611,17 @@
           signedInAt: new Date().toISOString()
         }));
 
-        showBanner('success', `Account created for ${name}! Taking you to your workspace...`);
+        showBanner('success', `Account created for ${name}! Redirecting...`);
 
         setTimeout(() => {
-          window.location.href = role === 'developer'
-            ? 'project-requests.html'
-            : 'find-developer.html';
+          window.location.href = getDestination(role);
         }, 700);
       });
 
-      // Forgot password feedback
       document.getElementById('forgotPwLink').addEventListener('click', (e) => {
         e.preventDefault();
-        showBanner('success', 'Demo mode: Use client@arc3d.io / Arc3d@123 or create a new account in the 3rd tab.');
-      });
+        showBanner('success', 'Demo logins: client@arc3d.io / Arc3d@123 (Client) or chinmay@arc3d.io / Arc3d@123 (Developer).');
+      }); 
     })();
   </script>
 </body>
