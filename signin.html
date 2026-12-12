@@ -5,6 +5,65 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Arc3D — Sign in</title>
   <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* Scoped validation & toggle helpers without altering css/style.css */
+    .input.input-error {
+      border-color: #e11d48 !important;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
+    }
+    .field-error {
+      display: none;
+      color: #e11d48;
+      font-size: 12px;
+      margin-top: 5px;
+      font-weight: 500;
+    }
+    .field-error.visible {
+      display: block;
+    }
+    .alert-banner {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      font-weight: 500;
+    }
+    .alert-banner.error {
+      display: block;
+      background: rgba(225, 29, 72, 0.1);
+      border: 1px solid rgba(225, 29, 72, 0.3);
+      color: #be123c;
+    }
+    .alert-banner.success {
+      display: block;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #047857;
+    }
+    .pw-toggle {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--muted, #6b7280);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .form-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -36,46 +95,164 @@
         </div>
       </div>
 
-      <!-- Right Sign In Card -->
+      <!-- Right Auth Card -->
       <div class="card">
-        <span class="eyebrow">Account access</span>
-        <h2 class="mt-2">Sign in to Arc3D</h2>
-        <p class="text-sm text-muted mt-1">Choose your workspace to continue.</p>
+        <span class="eyebrow" id="authEyebrow">Account access</span>
+        <h2 class="mt-2" id="authHeading">Sign in to Arc3D</h2>
+        <p class="text-sm text-muted mt-1" id="authSubtext">Choose your workspace to continue.</p>
 
-        <div class="segmented mt-3" role="tablist">
-          <button type="button" class="active" data-role-seg="client">Client</button>
-          <button type="button" data-role-seg="developer">Developer</button>
+        <!-- 3-Tab Segmented Control: Client | Developer | Create Account -->
+        <div class="segmented mt-3" role="tablist" id="authTabs">
+          <button type="button" class="active" data-auth-tab="client">Client</button>
+          <button type="button" data-auth-tab="developer">Developer</button>
+          <button type="button" data-auth-tab="create">Create Account</button>
         </div>
 
-        <form id="signInForm" class="mt-3">
+        <div id="authBanner" class="alert-banner mt-3" role="alert"></div>
+
+        <!-- SECTION 1 & 2: SIGN IN FORM (Client & Developer) -->
+        <form id="signInForm" class="mt-3" novalidate>
           <div class="mb-3">
             <label class="field-label" for="email">Email address</label>
-            <input class="input" id="email" type="email" value="you@example.com" required />
+            <input class="input" id="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+            <div class="field-error" id="emailError"></div>
           </div>
 
           <div class="mb-3">
             <label class="field-label" for="password">Password</label>
             <div style="position:relative">
-              <input class="input" id="password" type="password" placeholder="Enter your password" required />
+              <input class="input" id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required style="padding-right:56px" />
+              <button type="button" class="pw-toggle" data-toggle-pw="password">Show</button>
             </div>
+            <div class="field-error" id="passwordError"></div>
           </div>
 
           <div class="flex-between mb-3 text-xs text-muted">
             <label class="flex items-center gap-2" style="cursor:pointer">
-              <input type="checkbox" style="accent-color:var(--accent)" /> Remember me
+              <input type="checkbox" id="rememberMe" style="accent-color:var(--accent)" /> Remember me
             </label>
-            <a href="#" class="text-text" style="color:var(--text)">Forgot password?</a>
+            <a href="#" id="forgotPwLink" class="text-text" style="color:var(--text)">Forgot password?</a>
           </div>
 
-          <button type="submit" class="btn btn-lavender btn-block">Sign in →</button>
+          <button type="submit" class="btn btn-lavender btn-block" id="signInBtn">Sign in as Client →</button>
+
+          <p class="text-xs text-muted mt-2" style="text-align:center">
+            Demo login: <strong>client@arc3d.io</strong> / <strong>Arc3d@123</strong>
+          </p>
+        </form>
+
+        <!-- SECTION 3: CREATE ACCOUNT FORM -->
+        <form id="createAccountForm" class="mt-3" style="display:none" novalidate>
+          <div class="mb-3">
+            <label class="field-label" for="regRole">I am joining Arc3D as a</label>
+            <select class="input" id="regRole">
+              <option value="client">Client (Hire 3D developers &amp; manage briefs)</option>
+              <option value="developer">3D Developer (Take on 3D modelling &amp; render projects)</option>
+            </select>
+          </div>
+
+          <div class="form-grid-2 mb-3">
+            <div>
+              <label class="field-label" for="regName">Full name *</label>
+              <input class="input" id="regName" type="text" placeholder="e.g. Chinmay Yannawar" required />
+              <div class="field-error" id="regNameError"></div>
+            </div>
+            <div>
+              <label class="field-label" for="regPhone">Phone number *</label>
+              <input class="input" id="regPhone" type="tel" placeholder="e.g. 9876543210" required />
+              <div class="field-error" id="regPhoneError"></div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="field-label" for="regEmail">Email address *</label>
+            <input class="input" id="regEmail" type="email" placeholder="name@company.com" required />
+            <div class="field-error" id="regEmailError"></div>
+          </div>
+
+          <!-- Client-specific Arc3D fields -->
+          <div id="clientExtraFields" class="form-grid-2 mb-3">
+            <div>
+              <label class="field-label" for="regCompany">Company / Studio (optional)</label>
+              <input class="input" id="regCompany" type="text" placeholder="e.g. Studio Horizon" />
+            </div>
+            <div>
+              <label class="field-label" for="regProjectType">Primary 3D interest</label>
+              <select class="input" id="regProjectType">
+                <option value="architectural">Architectural visualization</option>
+                <option value="interior">Interior 3D design</option>
+                <option value="product">Product renders</option>
+                <option value="animation">3D walkthroughs &amp; animation</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Developer-specific Arc3D fields -->
+          <div id="devExtraFields" style="display:none">
+            <div class="form-grid-2 mb-3">
+              <div>
+                <label class="field-label" for="regSpecialty">Primary discipline *</label>
+                <select class="input" id="regSpecialty">
+                  <option value="Architectural visualization">Architectural visualization</option>
+                  <option value="Interior 3D design">Interior 3D design</option>
+                  <option value="Product 3D modelling">Product 3D modelling</option>
+                  <option value="3D animation">3D animation</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="regTurnaround">First-draft turnaround (hrs) *</label>
+                <input class="input" id="regTurnaround" type="number" min="6" max="720" placeholder="e.g. 48" />
+                <div class="field-error" id="regTurnaroundError"></div>
+              </div>
+            </div>
+
+            <div class="form-grid-2 mb-3">
+              <div>
+                <label class="field-label" for="regSoftware">3D tools &amp; software *</label>
+                <input class="input" id="regSoftware" type="text" placeholder="e.g. Blender · 3ds Max" />
+                <div class="field-error" id="regSoftwareError"></div>
+              </div>
+              <div>
+                <label class="field-label" for="regPortfolio">Portfolio / ArtStation URL *</label>
+                <input class="input" id="regPortfolio" type="url" placeholder="https://artstation.com/..." />
+                <div class="field-error" id="regPortfolioError"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-grid-2 mb-3">
+            <div>
+              <label class="field-label" for="regPassword">Create password *</label>
+              <div style="position:relative">
+                <input class="input" id="regPassword" type="password" placeholder="Min 8 chars, 1 number" required style="padding-right:52px" />
+                <button type="button" class="pw-toggle" data-toggle-pw="regPassword">Show</button>
+              </div>
+              <div class="field-error" id="regPasswordError"></div>
+            </div>
+            <div>
+              <label class="field-label" for="regConfirmPassword">Confirm password *</label>
+              <input class="input" id="regConfirmPassword" type="password" placeholder="Re-enter password" required />
+              <div class="field-error" id="regConfirmPasswordError"></div>
+            </div>
+          </div>
+
+          <div class="mb-3 text-xs text-muted">
+            <label class="flex items-center gap-2" style="cursor:pointer">
+              <input type="checkbox" id="regTerms" style="accent-color:var(--accent)" />
+              I agree to Arc3D's Terms of Service and file confidentiality guidelines.
+            </label>
+            <div class="field-error" id="regTermsError"></div>
+          </div>
+
+          <button type="submit" class="btn btn-lavender btn-block">Create Arc3D Account →</button>
         </form>
 
         <hr class="divider mt-4" />
         <div class="flex-between text-xs text-muted">
-          <span>New to Arc3D?</span>
+          <span id="footerPrompt">New to Arc3D?</span>
           <div class="flex gap-3">
             <a href="admin/clients.html" class="text-accent">Admin workspace</a>
-            <a href="find-developer.html" style="color:var(--text);font-weight:600">Create an account ↗</a>
+            <a href="#" id="switchAuthLink" style="color:var(--text);font-weight:600">Create an account ↗</a>
           </div>
         </div>
       </div>
@@ -92,6 +269,356 @@
       </div>
     </div>
   </footer>
+
   <script src="js/app.js"></script>
+  <script>
+    (function () {
+      // Seed default demo accounts if none exist in localStorage
+      const STORAGE_KEY = 'arc3d_users';
+      const SESSION_KEY = 'arc3d_current_user';
+
+      const defaultUsers = [
+        {
+          name: 'Rohan Sharma',
+          email: 'client@arc3d.io',
+          password: 'Arc3d@123',
+          role: 'client',
+          phone: '9876543210',
+          company: 'Sharma Architects',
+          projectType: 'architectural'
+        },
+        {
+          name: 'Chinmay Yannawar',
+          email: 'chinmay@arc3d.io',
+          password: 'Arc3d@123',
+          role: 'developer',
+          phone: '9876543211',
+          specialty: 'Architectural visualization',
+          software: 'Blender · 3ds Max',
+          turnaround: '52',
+          portfolio: 'https://arc3d.io/chinmay'
+        }
+      ];
+
+      function getUsers() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (Array.isArray(saved) && saved.length > 0) return saved;
+        } catch (e) {}
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultUsers));
+        return defaultUsers;
+      }
+
+      function saveUsers(users) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+      }
+
+      // DOM elements
+      const tabs = document.querySelectorAll('[data-auth-tab]');
+      const signInForm = document.getElementById('signInForm');
+      const createAccountForm = document.getElementById('createAccountForm');
+      const authBanner = document.getElementById('authBanner');
+      const authEyebrow = document.getElementById('authEyebrow');
+      const authHeading = document.getElementById('authHeading');
+      const authSubtext = document.getElementById('authSubtext');
+      const signInBtn = document.getElementById('signInBtn');
+      const footerPrompt = document.getElementById('footerPrompt');
+      const switchAuthLink = document.getElementById('switchAuthLink');
+
+      let activeMode = 'client'; // 'client' | 'developer' | 'create'
+
+      // Helper: Show / clear inline field errors
+      function setFieldError(inputId, errorId, message) {
+        const input = document.getElementById(inputId);
+        const errorEl = document.getElementById(errorId);
+        if (!input || !errorEl) return;
+        if (message) {
+          input.classList.add('input-error');
+          errorEl.textContent = message;
+          errorEl.classList.add('visible');
+        } else {
+          input.classList.remove('input-error');
+          errorEl.textContent = '';
+          errorEl.classList.remove('visible');
+        }
+      }
+
+      function clearAllErrors() {
+        document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
+        document.querySelectorAll('.field-error').forEach(el => {
+          el.textContent = '';
+          el.classList.remove('visible');
+        });
+        authBanner.className = 'alert-banner mt-3';
+        authBanner.textContent = '';
+      }
+
+      function showBanner(type, message) {
+        authBanner.className = `alert-banner mt-3 ${type}`;
+        authBanner.textContent = message;
+      }
+
+      // Switch between Client, Developer, and Create Account
+      function switchTab(mode) {
+        activeMode = mode;
+        clearAllErrors();
+
+        tabs.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.authTab === mode);
+        });
+
+        if (mode === 'create') {
+          signInForm.style.display = 'none';
+          createAccountForm.style.display = 'block';
+          authEyebrow.textContent = 'New workspace';
+          authHeading.textContent = 'Create your Arc3D account';
+          authSubtext.textContent = 'Set up your profile to start or manage 3D projects.';
+          footerPrompt.textContent = 'Already have an account?';
+          switchAuthLink.textContent = 'Sign in instead →';
+        } else {
+          createAccountForm.style.display = 'none';
+          signInForm.style.display = 'block';
+          authEyebrow.textContent = 'Account access';
+          authHeading.textContent = 'Sign in to Arc3D';
+          authSubtext.textContent = mode === 'developer'
+            ? 'Sign in to manage 3D project requests and deliveries.'
+            : 'Choose your workspace to continue.';
+          signInBtn.textContent = mode === 'developer'
+            ? 'Sign in as Developer →'
+            : 'Sign in as Client →';
+          footerPrompt.textContent = 'New to Arc3D?';
+          switchAuthLink.textContent = 'Create an account ↗';
+        }
+      }
+
+      tabs.forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.authTab));
+      });
+
+      switchAuthLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        switchTab(activeMode === 'create' ? 'client' : 'create');
+      });
+
+      // Toggle Client vs Developer fields inside Create Account
+      const regRole = document.getElementById('regRole');
+      const clientExtraFields = document.getElementById('clientExtraFields');
+      const devExtraFields = document.getElementById('devExtraFields');
+
+      regRole.addEventListener('change', () => {
+        const isDev = regRole.value === 'developer';
+        clientExtraFields.style.display = isDev ? 'none' : 'grid';
+        devExtraFields.style.display = isDev ? 'block' : 'none';
+      });
+
+      // Show / Hide password buttons
+      document.querySelectorAll('[data-toggle-pw]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.togglePw);
+          if (!target) return;
+          const isHidden = target.type === 'password';
+          target.type = isHidden ? 'text' : 'password';
+          btn.textContent = isHidden ? 'Hide' : 'Show';
+        });
+      });
+
+      // Email regex validator
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+      // 1. SIGN IN VALIDATION & REDIRECT
+      signInForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearAllErrors();
+
+        const emailVal = document.getElementById('email').value.trim().toLowerCase();
+        const passwordVal = document.getElementById('password').value;
+        let isValid = true;
+
+        // Validate email format
+        if (!emailVal) {
+          setFieldError('email', 'emailError', 'Email address is required.');
+          isValid = false;
+        } else if (!emailRegex.test(emailVal)) {
+          setFieldError('email', 'emailError', 'Please enter a valid email address (e.g. name@domain.com).');
+          isValid = false;
+        }
+
+        // Validate password presence & minimum length
+        if (!passwordVal) {
+          setFieldError('password', 'passwordError', 'Password is required.');
+          isValid = false;
+        } else if (passwordVal.length < 6) {
+          setFieldError('password', 'passwordError', 'Password must be at least 6 characters long.');
+          isValid = false;
+        }
+
+        if (!isValid) return;
+
+        // Verify against stored users
+        const users = getUsers();
+        const matchedUser = users.find(u => u.email.toLowerCase() === emailVal);
+
+        if (!matchedUser) {
+          setFieldError('email', 'emailError', 'No Arc3D account found with this email address.');
+          showBanner('error', 'Sign in failed: Email not registered. Check your email or create an account.');
+          return;
+        }
+
+        if (matchedUser.password !== passwordVal) {
+          setFieldError('password', 'passwordError', 'Incorrect password. Please try again.');
+          showBanner('error', 'Sign in failed: The password you entered is incorrect.');
+          return;
+        }
+
+        if (matchedUser.role !== activeMode) {
+          const correctTab = matchedUser.role === 'developer' ? 'Developer' : 'Client';
+          showBanner('error', `This email is registered as a ${correctTab}. Switch to the "${correctTab}" tab above to sign in.`);
+          return;
+        }
+
+        // Store authenticated session
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          name: matchedUser.name,
+          email: matchedUser.email,
+          role: matchedUser.role,
+          signedInAt: new Date().toISOString()
+        }));
+
+        showBanner('success', `Welcome back, ${matchedUser.name}! Redirecting to your workspace...`);
+
+        // Redirect validated user to find-developer.html (or project-requests.html for developers)
+        setTimeout(() => {
+          window.location.href = matchedUser.role === 'developer'
+            ? 'project-requests.html'
+            : 'find-developer.html';
+        }, 650);
+      });
+
+      // 2. CREATE ACCOUNT VALIDATION & REDIRECT
+      createAccountForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearAllErrors();
+
+        const role = regRole.value;
+        const name = document.getElementById('regName').value.trim();
+        const phone = document.getElementById('regPhone').value.trim();
+        const email = document.getElementById('regEmail').value.trim().toLowerCase();
+        const password = document.getElementById('regPassword').value;
+        const confirmPassword = document.getElementById('regConfirmPassword').value;
+        const termsAccepted = document.getElementById('regTerms').checked;
+
+        let isValid = true;
+
+        if (name.length < 2) {
+          setFieldError('regName', 'regNameError', 'Please enter your full name.');
+          isValid = false;
+        }
+
+        const cleanPhone = phone.replace(/[\s\-+]/g, '');
+        if (!/^\d{10,13}$/.test(cleanPhone)) {
+          setFieldError('regPhone', 'regPhoneError', 'Enter a valid 10-digit phone number.');
+          isValid = false;
+        }
+
+        if (!emailRegex.test(email)) {
+          setFieldError('regEmail', 'regEmailError', 'Enter a valid email address.');
+          isValid = false;
+        } else if (getUsers().some(u => u.email.toLowerCase() === email)) {
+          setFieldError('regEmail', 'regEmailError', 'An account with this email already exists.');
+          isValid = false;
+        }
+
+        // Developer-specific validation
+        let specialty = '', turnaround = '', software = '', portfolio = '';
+        if (role === 'developer') {
+          specialty = document.getElementById('regSpecialty').value;
+          turnaround = document.getElementById('regTurnaround').value.trim();
+          software = document.getElementById('regSoftware').value.trim();
+          portfolio = document.getElementById('regPortfolio').value.trim();
+
+          if (!turnaround || Number(turnaround) < 6) {
+            setFieldError('regTurnaround', 'regTurnaroundError', 'Enter valid hours (min 6 hrs).');
+            isValid = false;
+          }
+          if (!software) {
+            setFieldError('regSoftware', 'regSoftwareError', 'List your primary 3D software.');
+            isValid = false;
+          }
+          if (!portfolio || !/^https?:\/\/.+/.test(portfolio)) {
+            setFieldError('regPortfolio', 'regPortfolioError', 'Enter a valid URL starting with https://');
+            isValid = false;
+          }
+        }
+
+        // Strong password validation (min 8 chars, at least 1 letter & 1 number)
+        if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+          setFieldError('regPassword', 'regPasswordError', 'Use at least 8 characters with 1 letter and 1 number.');
+          isValid = false;
+        }
+
+        if (password !== confirmPassword) {
+          setFieldError('regConfirmPassword', 'regConfirmPasswordError', 'Passwords do not match.');
+          isValid = false;
+        }
+
+        const termsErr = document.getElementById('regTermsError');
+        if (!termsAccepted) {
+          termsErr.textContent = 'You must agree to the terms to create an account.';
+          termsErr.classList.add('visible');
+          isValid = false;
+        } else {
+          termsErr.textContent = '';
+          termsErr.classList.remove('visible');
+        }
+
+        if (!isValid) return;
+
+        // Save new Arc3D user
+        const newUser = {
+          name,
+          email,
+          password,
+          role,
+          phone: cleanPhone,
+          ...(role === 'client'
+            ? {
+                company: document.getElementById('regCompany').value.trim(),
+                projectType: document.getElementById('regProjectType').value
+              }
+            : {
+                specialty,
+                turnaround,
+                software,
+                portfolio
+              })
+        };
+
+        const users = getUsers();
+        users.push(newUser);
+        saveUsers(users); 
+
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+          name: newUser.name,
+          email: newUser.email,
+          role: newUser.role,
+          signedInAt: new Date().toISOString()
+        }));
+
+        showBanner('success', `Account created for ${name}! Taking you to your workspace...`);
+
+        setTimeout(() => {
+          window.location.href = role === 'developer'
+            ? 'project-requests.html'
+            : 'find-developer.html';
+        }, 700);
+      });
+
+      // Forgot password feedback
+      document.getElementById('forgotPwLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        showBanner('success', 'Demo mode: Use client@arc3d.io / Arc3d@123 or create a new account in the 3rd tab.');
+      });
+    })();
+  </script>
 </body>
 </html>
