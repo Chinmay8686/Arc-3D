@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — Pay for your project</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="find-developer.html" class="nav-link active">New project</a>
+        <a href="project-description.html" class="nav-link">My projects</a>
+        <a href="client-payment-history.html" class="nav-link">Payments</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Client workspace</span>
+        <span class="avatar-circle">RS</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="page-title-block">
+      <span class="eyebrow">Client workspace / New project</span>
+      <h1>Pay for your project</h1>
+      <p>Review the package, add billing details, and choose a payment method.</p>
+    </div>
+
+    <div class="stepper-4">
+      <a href="find-developer.html" class="step-card done"><span class="step-badge">✓</span><span>Developer</span></a>
+      <a href="project-description.html" class="step-card done"><span class="step-badge">✓</span><span>Project brief</span></a>
+      <a href="share-resources.html" class="step-card done"><span class="step-badge">✓</span><span>Resources</span></a>
+      <a href="payment.html" class="step-card active"><span class="step-badge">04</span><span>Payment</span></a>
+    </div>
+
+    <div class="split-main">
+      <!-- Payment method & Billing -->
+      <section class="card">
+        <h3>Payment method</h3>
+        <div class="pill-row mt-2" data-pill-group>
+          <button type="button" class="filter-pill active" data-filter="upi">UPI</button>
+          <button type="button" class="filter-pill" data-filter="card">Card</button>
+          <button type="button" class="filter-pill" data-filter="net">Net banking</button>
+        </div>
+
+        <div class="mt-3">
+          <label class="field-label" for="upiId">UPI ID</label>
+          <input class="input" id="upiId" type="text" placeholder="name@bank" />
+          <p class="text-xs text-dim mt-1">Approve the request in your UPI app to finish paying.</p>
+        </div>
+
+        <hr class="divider mt-4" />
+
+        <h3>Billing details</h3>
+        <div class="form-2col mt-3">
+          <div>
+            <label class="field-label" for="billName">Full name</label>
+            <input class="input" id="billName" type="text" value="Riya Sharma" />
+          </div>
+          <div>
+            <label class="field-label" for="billEmail">Email for the invoice</label>
+            <input class="input" id="billEmail" type="email" value="riya.sharma@example.com" />
+          </div>
+        </div>
+        <div class="mt-3">
+          <label class="field-label" for="gstin">GSTIN (optional)</label>
+          <input class="input" id="gstin" type="text" placeholder="15-character GST number" />
+        </div>
+        <p class="text-xs text-dim mt-3">🔒 Payment details are handled by your payment provider.</p>
+      </section>
+
+      <!-- Order Summary -->
+      <aside class="card">
+        <span class="badge badge-purple">STANDARD PACKAGE</span>
+        <h2 class="mt-2" style="font-size:22px">Order summary</h2>
+        <div class="mt-3">
+          <strong class="text-sm">Two-storey family villa</strong>
+          <div class="text-xs text-muted mt-1">Developer: Chinmay Yannawar</div>
+        </div>
+        <div class="mt-3">
+          <div class="kv-row"><span class="text-muted">Standard package</span><strong>₹12,999</strong></div>
+          <div class="kv-row"><span class="text-muted">GST (18%)</span><strong>₹2,340</strong></div>
+        </div>
+        <hr class="divider" />
+        <div class="flex-between">
+          <strong>Total due</strong>
+          <span style="font-size:24px;font-weight:700">₹15,339</span>
+        </div>
+        <a href="client-payment-history.html" class="btn btn-lavender btn-block mt-3">Pay ₹15,339 →</a>
+        <div class="mt-3">
+          <a href="index.html#plans" class="text-xs" style="font-weight:600">Change package</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="mt-4">
+      <a href="share-resources.html" class="btn btn-outline">← Back to resources</a>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / Client workspace</span>
+      <div class="footer-links">
+        <a href="#">Help center</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </footer>
+  <script src="js/app.js"></script>
+</body>
+</html>

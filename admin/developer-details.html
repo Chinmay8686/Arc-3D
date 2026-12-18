@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D Admin — Developer details</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <div>
+        <a href="../index.html" class="brand">ARC<span>3D</span></a>
+        <div class="text-xs text-dim" style="letter-spacing:0.06em;margin-top:4px">ADMIN WORKSPACE</div>
+        <div class="admin-nav-label">MARKETPLACE</div>
+        <nav class="admin-nav">
+          <a href="clients.html">👥 Clients</a>
+          <a href="developers.html" class="active">&lt;/&gt; Developers</a>
+          <a href="projects.html">📦 Projects</a>
+          <a href="projects.html#analytics">📈 Analytics</a>
+        </nav>
+      </div>
+      <div class="admin-ops-box">
+        <div class="text-sm" style="font-weight:600">🛡 Operations</div>
+        <div class="text-xs text-dim mt-1">Internal access</div>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div>Workspace &nbsp;/&nbsp; <strong style="color:var(--text)">Developer details</strong></div>
+        <div class="flex items-center gap-2">
+          <span>07 Dec 2026</span>
+          <span class="badge badge-neutral">Sample data</span>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <div class="flex-between flex-wrap mb-3">
+          <div>
+            <span class="eyebrow">Admin / Developers</span>
+            <h1 class="mt-1" style="font-size:34px">Chinmay Yannawar</h1>
+            <p class="text-sm text-muted mt-1">Review this specialist's profile, projects and payouts.</p>
+          </div>
+          <a href="#payouts" class="btn btn-surface btn-sm">View payouts ↓</a>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="flex-between">
+              <div>
+                <h3>Developer profile</h3>
+                <div class="text-xs text-accent mt-1">DV-1007</div>
+              </div>
+              <span class="badge badge-success">Verified</span>
+            </div>
+            <hr class="divider" />
+            <div class="grid-3">
+              <div><div class="text-xs text-dim">Specialty</div><div class="text-xs mt-1">Architectural visualization</div></div>
+              <div><div class="text-xs text-dim">Tools</div><div class="text-xs mt-1">Blender · 3ds Max</div></div>
+              <div><div class="text-xs text-dim">Availability</div><div class="text-xs mt-1">Accepting projects</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>At a glance</h3>
+            <div class="grid-3 mt-3">
+              <div><div style="font-size:24px;font-weight:700">4.9 / 5</div><div class="text-xs text-dim">Rating</div></div>
+              <div><div style="font-size:24px;font-weight:700">62</div><div class="text-xs text-dim">Projects</div></div>
+              <div><div style="font-size:24px;font-weight:700">52 hrs</div><div class="text-xs text-dim">Typical first draft</div></div>
+            </div>
+            <p class="text-xs mt-3" style="color:var(--warning-fg)">₹11,699.10 payout is held until the client approves delivery.</p>
+          </div>
+        </div>
+
+        <section class="table-card mt-4">
+          <h3>Recent projects</h3>
+          <p class="text-xs text-dim mt-1">Latest requests and delivery activity</p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>Reference</th>
+                  <th>Client</th>
+                  <th>Stage</th>
+                  <th>Due / Activity</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Two-storey family villa</strong></td>
+                  <td class="text-muted">ARC-1052</td>
+                  <td>Riya Sharma</td>
+                  <td><span class="badge badge-purple">Awaiting response</span></td>
+                  <td class="text-muted">19 Dec 2026</td>
+                </tr>
+                <tr>
+                  <td><strong>Boutique hotel renders</strong></td>
+                  <td class="text-muted">PO-1038</td>
+                  <td class="text-dim">—</td>
+                  <td><span class="badge badge-success">Completed</span></td>
+                  <td class="text-muted">27 Nov 2026</td>
+                </tr>
+                <tr>
+                  <td><strong>Showroom concept</strong></td>
+                  <td class="text-muted">PO-1033</td>
+                  <td class="text-dim">—</td>
+                  <td><span class="badge badge-success">Completed</span></td>
+                  <td class="text-muted">13 Nov 2026</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="table-card mt-4" id="payouts">
+          <h3>Payouts</h3>
+          <p class="text-xs text-dim mt-1">Net amounts and release status</p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Payout ID</th>
+                  <th>Project</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Released</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>PO-1052</strong></td>
+                  <td class="text-muted">Two-storey family villa</td>
+                  <td>₹11,699.10</td>
+                  <td><span class="badge badge-warning">Awaiting approval</span></td>
+                  <td class="text-dim">—</td>
+                </tr>
+                <tr>
+                  <td><strong>PO-1038</strong></td>
+                  <td class="text-muted">Boutique hotel renders</td>
+                  <td>₹8,496</td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td class="text-muted">27 Nov 2026</td>
+                </tr>
+                <tr>
+                  <td><strong>PO-1033</strong></td>
+                  <td class="text-muted">Showroom concept</td>
+                  <td>₹7,560</td>
+                  <td><span class="badge badge-success">Paid</span></td>
+                  <td class="text-muted">13 Nov 2026</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="../js/app.js"></script>
+</body>
+</html>

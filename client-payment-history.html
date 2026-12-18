@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — Client payment history</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="find-developer.html" class="nav-link">New project</a>
+        <a href="project-description.html" class="nav-link">My projects</a>
+        <a href="client-payment-history.html" class="nav-link active">Payments</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Client workspace</span>
+        <span class="avatar-circle">RS</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="page-title-block">
+      <span class="eyebrow">Client workspace / Payments</span>
+      <h1>Payment history</h1>
+      <p>Track project charges, check payment status, and find your invoices.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="text-xs text-muted">Total paid</div>
+        <div class="stat-num">₹24,779</div>
+        <div class="text-xs text-dim">Across completed payments</div>
+      </div>
+      <div class="card">
+        <div class="text-xs text-muted">Paid invoices</div>
+        <div class="stat-num">2</div>
+        <div class="text-xs text-dim">Ready to download</div>
+      </div>
+      <div class="card">
+        <div class="text-xs text-muted">Payment pending</div>
+        <div class="stat-num">₹4,720</div>
+        <div class="text-xs text-dim">1 invoice awaiting payment</div>
+      </div>
+    </div>
+
+    <section class="table-card mt-4">
+      <div class="flex-between flex-wrap">
+        <h3>Transactions</h3>
+        <div class="flex gap-2 flex-wrap">
+          <button type="button" class="btn btn-surface btn-sm">All statuses ▾</button>
+          <button type="button" class="btn btn-surface btn-sm">Last 90 days ▾</button>
+          <button type="button" class="btn btn-outline btn-sm">Export CSV ↓</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Project</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>INV-1052</strong></td>
+              <td>Two-storey family villa</td>
+              <td class="text-muted">5 Dec 2026</td>
+              <td>₹15,339</td>
+              <td><span class="badge badge-success">Paid</span></td>
+              <td><a href="#" class="text-accent" style="font-weight:600">Download ↓</a></td>
+            </tr>
+            <tr>
+              <td><strong>INV-1046</strong></td>
+              <td>Ceramic product renders</td>
+              <td class="text-muted">21 Nov 2026</td>
+              <td>₹9,440</td>
+              <td><span class="badge badge-success">Paid</span></td>
+              <td><a href="#" class="text-accent" style="font-weight:600">Download ↓</a></td>
+            </tr>
+            <tr>
+              <td><strong>INV-1041</strong></td>
+              <td>Retail walkthrough</td>
+              <td class="text-muted">11 Nov 2026</td>
+              <td>₹4,720</td>
+              <td><span class="badge badge-warning">Pending</span></td>
+              <td><a href="payment.html" class="text-accent" style="font-weight:600">View invoice ↗</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-xs text-dim mt-3">Showing 3 transactions</div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / Client workspace</span>
+      <div class="footer-links">
+        <a href="#">Help center</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </footer>
+  <script src="js/app.js"></script>
+</body>
+</html>
