@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — Share your resources</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="find-developer.html" class="nav-link active">New project</a>
+        <a href="project-description.html" class="nav-link">My projects</a>
+        <a href="client-payment-history.html" class="nav-link">Payments</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Client workspace</span>
+        <span class="avatar-circle">RS</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="page-title-block">
+      <span class="eyebrow">Client workspace / New project</span>
+      <h1>Share your resources</h1>
+      <p>Add reference files so your developer can get started. You can share more later.</p>
+    </div>
+
+    <div class="stepper-4">
+      <a href="find-developer.html" class="step-card done"><span class="step-badge">✓</span><span>Developer</span></a>
+      <a href="project-description.html" class="step-card done"><span class="step-badge">✓</span><span>Project brief</span></a>
+      <a href="share-resources.html" class="step-card active"><span class="step-badge">03</span><span>Resources</span></a>
+      <a href="payment.html" class="step-card"><span class="step-badge">04</span><span>Payment</span></a>
+    </div>
+
+    <div class="split-main">
+      <!-- Reference files card -->
+      <section class="card">
+        <h3>Reference files</h3>
+        <div class="dropzone mt-3" id="dropzoneBox">
+          <div style="font-size:20px;color:var(--text-muted)">↑</div>
+          <h4 class="mt-2">Drag files here or browse</h4>
+          <p class="text-xs text-dim mt-1">PDF, DWG, DXF, SKP, JPG or PNG · up to 50 MB each</p>
+          <button type="button" class="btn btn-surface btn-sm mt-3">Browse files</button>
+          <input type="file" id="fileInput" multiple style="display:none" />
+        </div>
+
+        <div class="flex mt-3" style="flex-direction:column;gap:8px" id="fileRowsList">
+          <div class="file-row">
+            <div class="flex items-center gap-2">
+              <span class="text-sm">📄</span>
+              <strong class="text-sm">villa_floor_plans.pdf</strong>
+              <span class="text-xs text-muted">2.4 MB</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px" onclick="this.closest('.file-row').remove()">Remove</button>
+          </div>
+          <div class="file-row">
+            <div class="flex items-center gap-2">
+              <span class="text-sm">📄</span>
+              <strong class="text-sm">materials_reference.jpg</strong>
+              <span class="text-xs text-muted">1.8 MB</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px" onclick="this.closest('.file-row').remove()">Remove</button>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <label class="field-label">Other formats you can share</label>
+          <div class="pill-row">
+            <button type="button" class="filter-pill active" data-toggle-chip data-label="PDF">✓ PDF</button>
+            <button type="button" class="filter-pill" data-toggle-chip data-label="DWG / DXF">DWG / DXF</button>
+            <button type="button" class="filter-pill active" data-toggle-chip data-label="JPG / PNG">✓ JPG / PNG</button>
+            <button type="button" class="filter-pill" data-toggle-chip data-label="SketchUp">SketchUp</button>
+            <button type="button" class="filter-pill" data-toggle-chip data-label="Other">Other</button>
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <label class="field-label" for="devNotes">Notes for your developer</label>
+          <textarea class="input" id="devNotes" style="min-height:74px">The ground-floor plan is final. Use the material board as a guide.</textarea>
+        </div>
+      </section>
+
+      <!-- Right Sidebar -->
+      <aside class="flex" style="flex-direction:column;gap:16px">
+        <div class="card-lavender">
+          <span class="eyebrow-dark">Preferred developer</span>
+          <h3 class="mt-2" style="font-size:21px">Chinmay Yannawar</h3>
+          <div class="text-xs text-muted mt-1">Architectural visualization</div>
+          <div class="flex gap-2 mt-2 flex-wrap">
+            <span class="badge badge-lavender-dark">★ 4.9 rating</span>
+            <span class="badge badge-lavender-dark">62 projects</span>
+          </div>
+          <div class="mt-3">
+            <a href="find-developer.html" class="btn btn-plum btn-sm">Change developer ↗</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <span class="eyebrow">Project snapshot</span>
+          <h4 class="mt-2" style="font-size:17px">Two-storey family villa</h4>
+          <p class="text-xs text-muted mt-1">Architectural visualization · Due 19 Dec 2026</p>
+        </div>
+      </aside>
+    </div>
+
+    <div class="flex-between mt-4">
+      <a href="project-description.html" class="btn btn-outline">← Back to project brief</a>
+      <a href="payment.html" class="btn btn-lavender">Continue to payment →</a>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / Client workspace</span>
+      <div class="footer-links">
+        <a href="#">Help center</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </footer>
+  <script src="js/app.js"></script>
+</body>
+</html>
