@@ -137,7 +137,7 @@
           <button type="submit" class="btn btn-lavender btn-block" id="signInBtn">Sign in as Client →</button>
 
           <p class="text-xs text-muted mt-2" style="text-align:center">
-            Demo login: <strong>client@arc3d.io</strong> / <strong>Arc3d@123</strong>
+            Sign in with your Arc3D account credentials or switch to <strong>Create Account</strong>.
           </p>
         </form>
 
@@ -270,60 +270,23 @@
     </div>
   </footer>
 
-  <script src="js/app.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/app.js"></script>
   <script>
     (function () {
-      const STORAGE_KEY = 'arc3d_users';
-      const SESSION_KEY = 'arc3d_current_user';
+      const api = window.Arc3DApi;
 
-      // Read intent passed from index.html (?role=client|developer & ?redirect=...)
+      // Read intent passed from index.html or auth redirect
       const urlParams = new URLSearchParams(window.location.search);
       const initialRole = urlParams.get('role') === 'developer' ? 'developer' : 'client';
-      const customRedirect = urlParams.get('redirect');
-
-      const defaultUsers = [
-        {
-          name: 'Rohan Sharma',
-          email: 'client@arc3d.io',
-          password: 'Arc3d@123',
-          role: 'client',
-          phone: '9876543210',
-          company: 'Sharma Architects',
-          projectType: 'architectural'
-        },
-        {
-          name: 'Chinmay Yannawar',
-          email: 'chinmay@arc3d.io',
-          password: 'Arc3d@123',
-          role: 'developer',
-          phone: '9876543211',
-          specialty: 'Architectural visualization',
-          software: 'Blender · 3ds Max',
-          turnaround: '52',
-          portfolio: 'https://arc3d.io/chinmay'
-        }
-      ];
-
-      function getUsers() {
-        try {
-          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-          if (Array.isArray(saved) && saved.length > 0) return saved;
-        } catch (e) {}
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultUsers));
-        return defaultUsers;
-      }
-
-      function saveUsers(users) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
-      }
+      const customRedirect = urlParams.get('redirect') || urlParams.get('next');
+      const reason = urlParams.get('reason');
 
       function getDestination(role) {
-        if (customRedirect && (customRedirect === 'find-developer.html' || customRedirect === 'project-requests.html')) {
-          // Ensure role matches destination
-          if (role === 'developer') return 'project-requests.html';
-          if (role === 'client') return 'find-developer.html';
+        if (customRedirect && /^[a-z0-9._\-/?=&]+$/i.test(customRedirect) && !customRedirect.startsWith('//')) {
+          return customRedirect;
         }
+        if (role === 'admin') return 'admin/projects.html';
         return role === 'developer' ? 'project-requests.html' : 'find-developer.html';
       }
 
@@ -341,6 +304,7 @@
       const regRole = document.getElementById('regRole');
       const clientExtraFields = document.getElementById('clientExtraFields');
       const devExtraFields = document.getElementById('devExtraFields');
+      const createSubmitBtn = createAccountForm.querySelector('button[type="submit"]');
 
       let activeMode = initialRole;
 
@@ -414,8 +378,10 @@
         }
       }
 
-      // Initialize tab based on which button was clicked in index.html
       switchTab(initialRole);
+      if (reason === 'session_expired') {
+        showBanner('error', 'Your session expired or you need to sign in to continue.');
+      }
 
       tabs.forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.authTab));
@@ -442,8 +408,8 @@
 
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-      // 1. SIGN IN VALIDATION & REDIRECT
-      signInForm.addEventListener('submit', (e) => {
+      // 1. SIGN IN via POST /api/auth/login
+      signInForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         clearAllErrors();
 
@@ -469,43 +435,30 @@
 
         if (!isValid) return;
 
-        const users = getUsers();
-        const matchedUser = users.find(u => u.email.toLowerCase() === emailVal);
+        const originalText = signInBtn.textContent;
+        signInBtn.disabled = true;
+        signInBtn.textContent = 'Signing in...';
 
-        if (!matchedUser) {
-          setFieldError('email', 'emailError', 'No Arc3D account found with this email address.');
-          showBanner('error', 'Sign in failed: Email not registered. Check your email or create an account.');
-          return;
+        try {
+          const result = await api.auth.login(emailVal, passwordVal);
+          const user = result.user;
+          showBanner('success', `Welcome back, ${user.full_name}! Redirecting...`);
+          setTimeout(() => {
+            window.location.href = getDestination(user.role);
+          }, 350);
+        } catch (err) {
+          showBanner('error', err.message || 'Sign in failed. Please check your credentials.');
+          if (err.status === 401) {
+            setFieldError('password', 'passwordError', 'Invalid email or password.');
+          }
+        } finally {
+          signInBtn.disabled = false;
+          signInBtn.textContent = originalText;
         }
-
-        if (matchedUser.password !== passwordVal) {
-          setFieldError('password', 'passwordError', 'Incorrect password. Please try again.');
-          showBanner('error', 'Sign in failed: The password you entered is incorrect.');
-          return;
-        }
-
-        if (matchedUser.role !== activeMode) {
-          const correctTab = matchedUser.role === 'developer' ? 'Developer' : 'Client';
-          showBanner('error', `This email is registered as a ${correctTab}. Switch to the "${correctTab}" tab above to sign in.`);
-          return;
-        }
-
-        localStorage.setItem(SESSION_KEY, JSON.stringify({
-          name: matchedUser.name,
-          email: matchedUser.email,
-          role: matchedUser.role,
-          signedInAt: new Date().toISOString()
-        }));
-
-        showBanner('success', `Welcome back, ${matchedUser.name}! Redirecting...`);
-
-        setTimeout(() => {
-          window.location.href = getDestination(matchedUser.role);
-        }, 650);
       });
 
-      // 2. CREATE ACCOUNT VALIDATION & REDIRECT
-      createAccountForm.addEventListener('submit', (e) => {
+      // 2. CREATE ACCOUNT via POST /api/auth/register (then auto-login for JWT)
+      createAccountForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         clearAllErrors();
 
@@ -533,17 +486,14 @@
         if (!emailRegex.test(email)) {
           setFieldError('regEmail', 'regEmailError', 'Enter a valid email address.');
           isValid = false;
-        } else if (getUsers().some(u => u.email.toLowerCase() === email)) {
-          setFieldError('regEmail', 'regEmailError', 'An account with this email already exists.');
-          isValid = false;
         }
 
-        let specialty = '', turnaround = '', software = '', portfolio = '';
+        let devInfo = '';
         if (role === 'developer') {
-          specialty = document.getElementById('regSpecialty').value;
-          turnaround = document.getElementById('regTurnaround').value.trim();
-          software = document.getElementById('regSoftware').value.trim();
-          portfolio = document.getElementById('regPortfolio').value.trim();
+          const specialty = document.getElementById('regSpecialty').value;
+          const turnaround = document.getElementById('regTurnaround').value.trim();
+          const software = document.getElementById('regSoftware').value.trim();
+          const portfolio = document.getElementById('regPortfolio').value.trim();
 
           if (!turnaround || Number(turnaround) < 6) {
             setFieldError('regTurnaround', 'regTurnaroundError', 'Enter valid hours (min 6 hrs).');
@@ -557,6 +507,10 @@
             setFieldError('regPortfolio', 'regPortfolioError', 'Enter a valid URL starting with https://');
             isValid = false;
           }
+          devInfo = [specialty, software, turnaround ? `${turnaround} hrs` : '', portfolio]
+            .filter(Boolean)
+            .join(' · ')
+            .slice(0, 150);
         }
 
         if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
@@ -581,47 +535,46 @@
 
         if (!isValid) return;
 
-        const newUser = {
-          name,
-          email,
-          password,
-          role,
-          phone: cleanPhone,
-          ...(role === 'client'
-            ? {
-                company: document.getElementById('regCompany').value.trim(),
-                projectType: document.getElementById('regProjectType').value
-              }
-            : {
-                specialty,
-                turnaround,
-                software,
-                portfolio
-              })
-        };
+        const originalText = createSubmitBtn.textContent;
+        createSubmitBtn.disabled = true;
+        createSubmitBtn.textContent = 'Creating account...';
 
-        const users = getUsers();
-        users.push(newUser);
-        saveUsers(users);
+        try {
+          await api.auth.register({
+            full_name: name,
+            email,
+            password,
+            role,
+            dev_info: devInfo,
+          });
 
-        localStorage.setItem(SESSION_KEY, JSON.stringify({
-          name: newUser.name,
-          email: newUser.email,
-          role: newUser.role,
-          signedInAt: new Date().toISOString()
-        }));
-
-        showBanner('success', `Account created for ${name}! Redirecting...`);
-
-        setTimeout(() => {
-          window.location.href = getDestination(role);
-        }, 700);
+          // Backend register does not issue a JWT, so log in automatically
+          try {
+            const loginRes = await api.auth.login(email, password);
+            showBanner('success', `Account created for ${loginRes.user.full_name}! Redirecting...`);
+            setTimeout(() => {
+              window.location.href = getDestination(loginRes.user.role);
+            }, 400);
+          } catch (_) {
+            showBanner('success', 'Account created! Please sign in with your new credentials.');
+            switchTab(role);
+            document.getElementById('email').value = email;
+          }
+        } catch (err) {
+          if (err.status === 409) {
+            setFieldError('regEmail', 'regEmailError', err.message || 'Email already registered.');
+          }
+          showBanner('error', err.message || 'Could not create account. Please try again.');
+        } finally {
+          createSubmitBtn.disabled = false;
+          createSubmitBtn.textContent = originalText;
+        }
       });
 
       document.getElementById('forgotPwLink').addEventListener('click', (e) => {
         e.preventDefault();
-        showBanner('success', 'Demo logins: client@arc3d.io / Arc3d@123 (Client) or chinmay@arc3d.io / Arc3d@123 (Developer).');
-      }); 
+        showBanner('success', 'Password reset is managed by your workspace admin. Contact support if locked out.');
+      });
     })();
   </script>
 </body>

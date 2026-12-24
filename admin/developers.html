@@ -30,36 +30,38 @@
       <header class="admin-topbar">
         <div>Workspace &nbsp;/&nbsp; <strong style="color:var(--text)">Developers</strong></div>
         <div class="flex items-center gap-2">
-          <span>07 Dec 2026</span>
-          <span class="badge badge-neutral">Sample data</span>
+          <span id="adminDateLabel">—</span>
+          <span class="badge badge-success" id="adminDataBadge">Live API</span>
         </div>
       </header>
 
       <main class="admin-content">
+        <div id="adminDevNotice" class="api-notice"></div>
+
         <div class="flex-between flex-wrap mb-3">
           <div>
             <span class="eyebrow">Admin / Developers</span>
             <h1 class="mt-1" style="font-size:34px">Developers</h1>
-            <p class="text-sm text-muted mt-1">Review specialists, availability, ratings and verification status.</p>
+            <p class="text-sm text-muted mt-1">Review specialists and profile details from the Arc3D API.</p>
           </div>
-          <button type="button" class="btn btn-lavender btn-sm">Export CSV ↓</button>
+          <button type="button" class="btn btn-lavender btn-sm" id="exportDevsCsv">Export CSV ↓</button>
         </div>
 
         <div class="grid-3">
           <div class="card">
-            <div class="text-xs text-muted">Available developers</div>
-            <div class="stat-num">38</div>
+            <div class="text-xs text-muted">Registered developers</div>
+            <div class="stat-num" id="statDevCount">—</div>
             <div class="text-xs text-dim">Accepting new projects</div>
           </div>
           <div class="card">
-            <div class="text-xs text-muted">Pending verification</div>
-            <div class="stat-num">5</div>
-            <div class="text-xs" style="color:var(--warning-fg)">Profiles awaiting review</div>
+            <div class="text-xs text-muted">Active projects</div>
+            <div class="stat-num" id="statProjCount">—</div>
+            <div class="text-xs text-dim">Across the marketplace</div>
           </div>
           <div class="card">
-            <div class="text-xs text-muted">Average rating</div>
-            <div class="stat-num">4.8 / 5</div>
-            <div class="text-xs text-dim">Across rated projects</div>
+            <div class="text-xs text-muted">Total payments</div>
+            <div class="stat-num" id="statPayCount">—</div>
+            <div class="text-xs text-dim">Recorded transactions</div>
           </div>
         </div>
 
@@ -67,14 +69,13 @@
           <div class="flex-between flex-wrap">
             <div>
               <h3>Developer directory</h3>
-              <p class="text-xs text-dim mt-1">Specialties, availability and profile verification</p>
+              <p class="text-xs text-dim mt-1">Specialists fetched from /api/developers</p>
             </div>
             <div class="flex gap-2 flex-wrap">
               <div class="search-input-wrap" style="min-width:210px">
                 <span class="search-icon">🔍</span>
                 <input type="text" placeholder="Search by name or specialty" data-search-target=".dev-row" style="padding-top:8px;padding-bottom:8px;font-size:12px" />
               </div>
-              <button type="button" class="btn btn-surface btn-sm">All verification statuses ▾</button>
             </div>
           </div>
 
@@ -83,86 +84,82 @@
               <thead>
                 <tr>
                   <th>Developer</th>
-                  <th>Rating</th>
-                  <th>Projects</th>
-                  <th>First draft</th>
+                  <th>Dev ID</th>
+                  <th>Email</th>
+                  <th>Profile info</th>
                   <th>Status</th>
-                  <th></th>
                 </tr>
               </thead>
-              <tbody>
-                <tr class="dev-row">
-                  <td><strong>Chinmay Yannawar</strong><div class="text-xs text-dim">Architectural visualization</div></td>
-                  <td>4.9</td>
-                  <td>62</td>
-                  <td>52 hrs</td>
-                  <td><span class="badge badge-success">Available</span></td>
-                  <td><a href="developer-details.html" class="text-accent">→</a></td>
-                </tr>
-                <tr class="dev-row">
-                  <td><strong>Rohan Kulkarni</strong><div class="text-xs text-dim">Interior 3D design</div></td>
-                  <td>4.8</td>
-                  <td>47</td>
-                  <td>68 hrs</td>
-                  <td><span class="badge badge-success">Available</span></td>
-                  <td><a href="developer-details.html" class="text-accent">→</a></td>
-                </tr>
-                <tr class="dev-row">
-                  <td><strong>Mira Iyer</strong><div class="text-xs text-dim">3D animation</div></td>
-                  <td>4.9</td>
-                  <td>28</td>
-                  <td>45 hrs</td>
-                  <td><span class="badge badge-success">Available</span></td>
-                  <td><a href="developer-details.html" class="text-accent">→</a></td>
-                </tr>
-                <tr class="dev-row">
-                  <td><strong>Tara Menon</strong><div class="text-xs text-dim">Product renders</div></td>
-                  <td>4.7</td>
-                  <td>19</td>
-                  <td>48 hrs</td>
-                  <td><span class="badge badge-purple">At capacity</span></td>
-                  <td><a href="developer-details.html" class="text-accent">→</a></td>
-                </tr>
-                <tr class="dev-row">
-                  <td><strong>Dev Malhotra</strong><div class="text-xs text-dim">Architectural visualization</div></td>
-                  <td class="text-dim">—</td>
-                  <td>0</td>
-                  <td class="text-dim">—</td>
-                  <td><span class="badge badge-warning">Verification pending</span></td>
-                  <td><a href="developer-details.html" class="text-accent">→</a></td>
-                </tr>
-                <tr class="dev-row">
-                  <td><strong>Sara Khan</strong><div class="text-xs text-dim">Walkthroughs</div></td>
-                  <td>4.8</td>
-                  <td>22</td>
-                  <td>56 hrs</td>
-                  <td><span class="badge badge-purple">At capacity</span></td>
-                  <td><a href="developer-details.html" class="text-accent">→</a></td>
-                </tr>
-                <tr class="dev-row">
-                  <td><strong>Nikhil Verma</strong><div class="text-xs text-dim">3D modelling</div></td>
-                  <td class="text-dim">—</td>
-                  <td>0</td>
-                  <td class="text-dim">—</td>
-                  <td><span class="badge badge-warning">Verification pending</span></td>
-                  <td><a href="developer-details.html" class="text-accent">→</a></td>
-                </tr>
+              <tbody id="devsBody">
+                <tr><td colspan="5"><div class="skeleton-box" style="height:40px"></div></td></tr>
               </tbody>
             </table>
           </div>
 
           <div class="pagination-bar">
-            <span>Showing 1–7 of 52 developers</span>
-            <div class="flex gap-1">
-              <button type="button" class="page-btn">‹ Previous</button>
-              <button type="button" class="page-btn active">1</button>
-              <button type="button" class="page-btn">Next ›</button>
-            </div>
+            <span id="devsCount">Loading developers...</span>
           </div>
         </section>
       </main>
     </div>
   </div>
+  <script src="../js/api.js"></script>
   <script src="../js/app.js"></script>
+  <script>
+    (function () {
+      const api = window.Arc3DApi;
+      const auth = api.requireAuth();
+      if (!auth) return;
+
+      document.getElementById('adminDateLabel').textContent = api.formatDate(new Date());
+      const notice = document.getElementById('adminDevNotice');
+      const tbody = document.getElementById('devsBody');
+      const countEl = document.getElementById('devsCount');
+      let devs = [];
+
+      document.getElementById('exportDevsCsv').addEventListener('click', () => {
+        if (!devs.length) return;
+        api.exportRowsToCsv(
+          'arc3d-developers.csv',
+          ['Dev ID', 'Name', 'Email', 'Info'],
+          devs.map((d) => [d.dev_id, d.full_name, d.email, d.dev_info || ''])
+        );
+      });
+
+      api.developers.list()
+        .then((res) => {
+          devs = (res && res.developers) || [];
+          document.getElementById('statDevCount').textContent = String(devs.length);
+          countEl.textContent = `Showing ${devs.length} developer${devs.length === 1 ? '' : 's'}`;
+          if (!devs.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--text-muted)">No developers registered yet.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = devs.map((d) => `
+            <tr class="dev-row">
+              <td><strong>${api.escapeHtml(d.full_name)}</strong></td>
+              <td class="text-muted">DV-${api.escapeHtml(d.dev_id)}</td>
+              <td class="text-muted">${api.escapeHtml(d.email)}</td>
+              <td class="text-xs text-muted">${api.escapeHtml(d.dev_info || '—')}</td>
+              <td><span class="badge badge-success">Available</span></td>
+            </tr>
+          `).join('');
+        })
+        .catch((err) => {
+          api.showNotice(notice, 'error', err.message || 'Could not load developers.');
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">Unable to load developers.</td></tr>';
+          countEl.textContent = '0 developers';
+        });
+
+      if (auth.user.role === 'admin') {
+        api.admin.reports()
+          .then((r) => {
+            document.getElementById('statProjCount').textContent = String(r.totalProjects ?? 0);
+            document.getElementById('statPayCount').textContent = String(r.totalPayments ?? 0);
+          })
+          .catch(() => {});
+      }
+    })();
+  </script>
 </body>
 </html>

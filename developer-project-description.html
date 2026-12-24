@@ -13,6 +13,7 @@
       <nav class="nav-center">
         <a href="project-requests.html" class="nav-link active">Project requests</a>
         <a href="upload-project.html" class="nav-link">My projects</a>
+        <a href="viewer.html" class="nav-link">3D viewer</a>
         <a href="developer-payment-history.html" class="nav-link">Earnings</a>
       </nav>
       <div class="nav-right">
@@ -23,68 +24,58 @@
   </header>
 
   <main class="container page-shell">
+    <div id="briefNotice" class="api-notice"></div>
+
     <div class="flex-between flex-wrap page-title-block">
       <div>
-        <span class="eyebrow">Developer workspace / Requests / ARC-1052</span>
-        <h1>Two-storey family villa</h1>
-        <p>Review the client brief, deliverables, and reference files before accepting.</p>
+        <span class="eyebrow" id="projEyebrow">Developer workspace / Requests</span>
+        <h1 id="projTitle">Loading project...</h1>
+        <p id="projSubtitle">Fetching brief, files, and revision history from Arc3D.</p>
       </div>
-      <span class="badge badge-purple">Awaiting response</span>
+      <span class="badge badge-purple" id="projPkgBadge">Project</span>
     </div>
 
     <div class="split-main">
       <!-- Client Brief -->
       <section class="card">
         <h3>Client brief</h3>
-        <p class="text-sm text-muted mt-2">Create exterior and living-area renders for a two-storey villa. Use warm stone, timber accents, and natural daylight.</p>
+        <p class="text-sm text-muted mt-2" id="projBriefText">Loading description...</p>
 
         <hr class="divider" />
-        <h4>Expected deliverables</h4>
-        <div class="flex mt-2" style="flex-direction:column;gap:10px">
-          <div class="text-sm"><span class="text-accent" style="font-weight:700;margin-right:10px">01</span> Two exterior renders</div>
-          <div class="text-sm"><span class="text-accent" style="font-weight:700;margin-right:10px">02</span> Two interior renders</div>
-          <div class="text-sm"><span class="text-accent" style="font-weight:700;margin-right:10px">03</span> One textured model for browser preview and download</div>
+        <h4>Project files &amp; links</h4>
+        <div class="flex mt-2" style="flex-direction:column;gap:8px" id="projFilesList">
+          <div class="skeleton-box" style="height:44px"></div>
         </div>
 
         <hr class="divider" />
-        <h4>Reference files</h4>
-        <div class="flex mt-2" style="flex-direction:column;gap:8px">
-          <div class="file-row">
-            <div class="flex items-center gap-2">
-              <span class="text-sm">📄</span>
-              <strong class="text-sm">villa_floor_plans.pdf</strong>
-              <span class="text-xs text-muted">2.4 MB</span>
-            </div>
-            <a href="#" class="text-xs" style="font-weight:600">Download ↓</a>
-          </div>
-          <div class="file-row">
-            <div class="flex items-center gap-2">
-              <span class="text-sm">📄</span>
-              <strong class="text-sm">materials_reference.jpg</strong>
-              <span class="text-xs text-muted">1.8 MB</span>
-            </div>
-            <a href="#" class="text-xs" style="font-weight:600">Download ↓</a>
-          </div>
+        <h4>Revisions</h4>
+        <div class="flex mt-2" style="flex-direction:column;gap:8px" id="revisionsList">
+          <div class="text-xs text-muted">Loading revisions...</div>
         </div>
+        <form id="revisionForm" class="mt-3 flex gap-2">
+          <input class="input" id="revisionInput" type="text" placeholder="Add a revision note (max 150 chars)" maxlength="150" required />
+          <button type="submit" class="btn btn-surface btn-sm">Add note</button>
+        </form>
       </section>
 
       <!-- Right Sidebar -->
       <aside class="flex" style="flex-direction:column;gap:16px">
         <div class="card-lavender">
           <span class="eyebrow-dark">Request summary</span>
-          <h3 class="mt-2" style="font-size:21px">Riya Sharma</h3>
+          <h3 class="mt-2" style="font-size:21px" id="summaryRef">Project #—</h3>
           <div class="mt-2">
-            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Package</span><strong>Standard</strong></div>
-            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Delivery due</span><strong>19 Dec 2026</strong></div>
-            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Client payment</span><strong>Confirmed</strong></div>
-            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Estimated payout</span><strong>₹11,699.10</strong></div>
+            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Package</span><strong id="summaryPkg">—</strong></div>
+            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Duration</span><strong id="summaryDuration">—</strong></div>
+            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Package price</span><strong id="summaryPrice">—</strong></div>
           </div>
-          <p class="text-xs text-muted mt-2">Payout is released after the client approves delivery.</p>
+          <div class="mt-3 flex gap-2 flex-wrap">
+            <a href="viewer.html" id="openViewerBtn" class="btn btn-plum btn-sm">Open in 3D viewer ↗</a>
+          </div>
         </div>
 
         <div class="card">
-          <h4>Client note</h4>
-          <p class="text-xs text-muted mt-2">The ground-floor plan is final. Use the material board as a guide.</p>
+          <h4>Need to deliver a 3D file?</h4>
+          <p class="text-xs text-muted mt-2">Upload a GLB, GLTF, OBJ, or FBX deliverable to preview it in the browser and share the link.</p>
         </div>
       </aside>
     </div>
@@ -93,7 +84,7 @@
       <a href="project-requests.html" class="btn btn-outline">← Back to requests</a>
       <div class="flex gap-2">
         <a href="project-requests.html" class="btn btn-outline">Decline request</a>
-        <a href="upload-project.html" class="btn btn-lavender">Accept project →</a>
+        <a href="upload-project.html" id="uploadDeliveryBtn" class="btn btn-lavender">Upload deliverables →</a>
       </div>
     </div>
   </main>
@@ -107,6 +98,124 @@
       </div>
     </div>
   </footer>
+  <script src="js/api.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const api = window.Arc3DApi;
+      if (!api.requireAuth()) return;
+
+      const notice = document.getElementById('briefNotice');
+      const params = new URLSearchParams(window.location.search);
+      const requestedId = params.get('projectId');
+      let currentProject = null;
+
+      function renderFiles(project) {
+        const list = document.getElementById('projFilesList');
+        const info = api.parseProjectInfo(project.pro_info);
+        const link = api.getProjectModelLink(project);
+        const rows = [];
+
+        if (link && link.url) {
+          const viewable = api.isViewable3D(link.originalName || link.url);
+          rows.push(`
+            <div class="file-row">
+              <div class="flex items-center gap-2">
+                <span class="text-sm">🧊</span>
+                <strong class="text-sm">${api.escapeHtml(link.originalName)}</strong>
+                ${link.size ? `<span class="text-xs text-muted">${api.formatBytes(link.size)}</span>` : ''}
+                <span class="badge badge-purple">${api.escapeHtml(link.source === 'reference' ? 'Reference' : 'Deliverable')}</span>
+              </div>
+              <div class="flex gap-2">
+                ${viewable ? `<a href="viewer.html?projectId=${encodeURIComponent(project.pro_id)}" class="text-xs text-accent" style="font-weight:600">Preview 3D ↗</a>` : ''}
+                <a href="${api.escapeHtml(link.url)}" target="_blank" rel="noopener" download class="text-xs" style="font-weight:600">Download ↓</a>
+              </div>
+            </div>
+          `);
+        } else if (info.referenceFile && info.referenceFile.url) {
+          const refUrl = api.resolveAssetUrl(info.referenceFile.url);
+          rows.push(`
+            <div class="file-row">
+              <div class="flex items-center gap-2">
+                <span class="text-sm">📄</span>
+                <strong class="text-sm">${api.escapeHtml(info.referenceFile.originalName || 'reference')}</strong>
+              </div>
+              <a href="${api.escapeHtml(refUrl)}" target="_blank" rel="noopener" download class="text-xs" style="font-weight:600">Download ↓</a>
+            </div>
+          `);
+        }
+
+        list.innerHTML = rows.length
+          ? rows.join('')
+          : '<div class="empty-state-box">No files attached yet. Upload a deliverable to preview it in 3D.</div>';
+      }
+
+      async function loadRevisions(projectId) {
+        const box = document.getElementById('revisionsList');
+        try {
+          const data = await api.revisions.list(projectId);
+          const revs = (data && data.revisions) || [];
+          if (!revs.length) {
+            box.innerHTML = '<div class="text-xs text-muted">No revision notes yet.</div>';
+            return;
+          }
+          box.innerHTML = revs.map((r) => `
+            <div class="file-row">
+              <span class="text-sm">${api.escapeHtml(r.prorev_description)}</span>
+              <span class="text-xs text-dim">#${api.escapeHtml(r.prorev_id)}</span>
+            </div>
+          `).join('');
+        } catch (err) {
+          box.innerHTML = `<div class="text-xs text-muted">${api.escapeHtml(err.message || 'Could not load revisions.')}</div>`;
+        }
+      }
+
+      document.getElementById('revisionForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentProject) return;
+        const input = document.getElementById('revisionInput');
+        const note = input.value.trim();
+        if (!note) return;
+        try {
+          await api.revisions.create(currentProject.pro_id, note);
+          input.value = '';
+          await loadRevisions(currentProject.pro_id);
+        } catch (err) {
+          api.showNotice(notice, 'error', err.message || 'Could not save revision note.');
+        }
+      });
+
+      api.projects.list()
+        .then((data) => {
+          const projects = (data && data.projects) || [];
+          if (!projects.length) {
+            document.getElementById('projTitle').textContent = 'No projects found';
+            document.getElementById('projBriefText').textContent = 'There are no projects assigned to your account yet.';
+            document.getElementById('projFilesList').innerHTML = '';
+            document.getElementById('revisionsList').innerHTML = '';
+            return;
+          }
+          currentProject = (requestedId && projects.find((p) => String(p.pro_id) === String(requestedId))) || projects[0];
+          const info = api.parseProjectInfo(currentProject.pro_info);
+          document.getElementById('projEyebrow').textContent = `Developer workspace / Requests / ARC-${currentProject.pro_id}`;
+          document.getElementById('projTitle').textContent = api.getProjectTitle(currentProject);
+          document.getElementById('projSubtitle').textContent = `Package: ${currentProject.pack_name || 'Standard'} · ${currentProject.pack_duration || ''}`;
+          document.getElementById('projPkgBadge').textContent = currentProject.pack_name || 'Active';
+          document.getElementById('projBriefText').textContent = info.description || 'No brief description provided.';
+          document.getElementById('summaryRef').textContent = `ARC-${currentProject.pro_id}`;
+          document.getElementById('summaryPkg').textContent = currentProject.pack_name || '—';
+          document.getElementById('summaryDuration').textContent = currentProject.pack_duration || '—';
+          document.getElementById('summaryPrice').textContent = api.formatCurrencyINR(currentProject.pack_price);
+          document.getElementById('openViewerBtn').href = `viewer.html?projectId=${encodeURIComponent(currentProject.pro_id)}`;
+          document.getElementById('uploadDeliveryBtn').href = `upload-project.html?projectId=${encodeURIComponent(currentProject.pro_id)}`;
+          renderFiles(currentProject);
+          loadRevisions(currentProject.pro_id);
+        })
+        .catch((err) => {
+          api.showNotice(notice, 'error', err.message || 'Could not fetch project details.');
+          document.getElementById('projTitle').textContent = 'Unable to load project';
+        });
+    })();
+  </script>
 </body>
 </html>

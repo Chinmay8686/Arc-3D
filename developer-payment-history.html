@@ -13,6 +13,7 @@
       <nav class="nav-center">
         <a href="project-requests.html" class="nav-link">Project requests</a>
         <a href="upload-project.html" class="nav-link">My projects</a>
+        <a href="viewer.html" class="nav-link">3D viewer</a>
         <a href="developer-payment-history.html" class="nav-link active">Earnings</a>
       </nav>
       <div class="nav-right">
@@ -29,21 +30,23 @@
       <p>Track released payouts and see which deliveries are still awaiting client approval.</p>
     </div>
 
+    <div id="devPayNotice" class="api-notice"></div>
+
     <div class="grid-3">
       <div class="card">
         <div class="text-xs text-muted">Paid out</div>
-        <div class="stat-num">₹16,056</div>
+        <div class="stat-num" id="devPaidAmt">—</div>
         <div class="text-xs text-dim">Across completed payouts</div>
       </div>
       <div class="card">
         <div class="text-xs text-muted">Awaiting approval</div>
-        <div class="stat-num">₹11,699.10</div>
-        <div class="text-xs text-dim">1 project awaiting client approval</div>
+        <div class="stat-num" id="devPendingAmt">—</div>
+        <div class="text-xs text-dim" id="devPendingSub">Pending release</div>
       </div>
       <div class="card">
         <div class="text-xs text-muted">Paid payouts</div>
-        <div class="stat-num">2</div>
-        <div class="text-xs text-dim">Statements available to download</div>
+        <div class="stat-num" id="devPaidCount">—</div>
+        <div class="text-xs text-dim">Recorded transactions</div>
       </div>
     </div>
 
@@ -51,9 +54,7 @@
       <div class="flex-between flex-wrap">
         <h3>Payouts</h3>
         <div class="flex gap-2 flex-wrap">
-          <button type="button" class="btn btn-surface btn-sm">All statuses ▾</button>
-          <button type="button" class="btn btn-surface btn-sm">Last 90 days ▾</button>
-          <button type="button" class="btn btn-outline btn-sm">Export CSV ↓</button>
+          <button type="button" class="btn btn-outline btn-sm" id="exportDevCsvBtn">Export CSV ↓</button>
         </div>
       </div>
 
@@ -62,42 +63,17 @@
           <thead>
             <tr>
               <th>Payout</th>
-              <th>Project</th>
-              <th>Paid date</th>
+              <th>Date</th>
               <th>Net payout</th>
               <th>Status</th>
-              <th>Statement</th>
             </tr>
           </thead>
-          <tbody>
-            <tr>
-              <td><strong>PO-1052</strong></td>
-              <td>Two-storey family villa</td>
-              <td class="text-muted">—</td>
-              <td>₹11,699.10</td>
-              <td><span class="badge badge-warning">Awaiting approval</span></td>
-              <td><a href="upload-project.html" class="text-accent" style="font-weight:600">View project ↗</a></td>
-            </tr>
-            <tr>
-              <td><strong>PO-1038</strong></td>
-              <td>Boutique hotel renders</td>
-              <td class="text-muted">27 Nov 2026</td>
-              <td>₹8,496</td>
-              <td><span class="badge badge-success">Paid</span></td>
-              <td><a href="#" class="text-accent" style="font-weight:600">Download ↓</a></td>
-            </tr>
-            <tr>
-              <td><strong>PO-1033</strong></td>
-              <td>Showroom concept</td>
-              <td class="text-muted">13 Nov 2026</td>
-              <td>₹7,560</td>
-              <td><span class="badge badge-success">Paid</span></td>
-              <td><a href="#" class="text-accent" style="font-weight:600">Download ↓</a></td>
-            </tr>
+          <tbody id="devPaymentsBody">
+            <tr><td colspan="4"><div class="skeleton-box" style="height:40px"></div></td></tr>
           </tbody>
         </table>
       </div>
-      <div class="text-xs text-dim mt-3">Showing 3 payouts</div>
+      <div class="text-xs text-dim mt-3" id="devPaymentsCount">Loading payouts...</div>
     </section>
   </main>
 
@@ -110,6 +86,64 @@
       </div>
     </div>
   </footer>
+  <script src="js/api.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const api = window.Arc3DApi;
+      if (!api.requireAuth()) return;
+
+      const notice = document.getElementById('devPayNotice');
+      const tbody = document.getElementById('devPaymentsBody');
+      const countEl = document.getElementById('devPaymentsCount');
+      let loadedPayments = [];
+
+      function render(rows) {
+        const paid = rows.filter((p) => ['Paid', 'Settled'].includes(p.pay_status));
+        const pending = rows.filter((p) => !['Paid', 'Settled'].includes(p.pay_status));
+        document.getElementById('devPaidAmt').textContent = api.formatCurrencyINR(paid.reduce((s, p) => s + Number(p.pay_amt || 0), 0));
+        document.getElementById('devPendingAmt').textContent = api.formatCurrencyINR(pending.reduce((s, p) => s + Number(p.pay_amt || 0), 0));
+        document.getElementById('devPendingSub').textContent = `${pending.length} pending payout${pending.length === 1 ? '' : 's'}`;
+        document.getElementById('devPaidCount').textContent = String(paid.length);
+        countEl.textContent = `Showing ${rows.length} payout${rows.length === 1 ? '' : 's'}`;
+
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:28px;color:var(--text-muted)">No payouts recorded yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map((p) => {
+          const isPaid = ['Paid', 'Settled'].includes(p.pay_status);
+          return `
+            <tr>
+              <td><strong>PO-${api.escapeHtml(p.pay_id)}</strong></td>
+              <td class="text-muted">${api.formatDate(p.pay_date)}</td>
+              <td>${api.formatCurrencyINR(p.pay_amt)}</td>
+              <td><span class="badge ${isPaid ? 'badge-success' : 'badge-warning'}">${api.escapeHtml(p.pay_status)}</span></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('exportDevCsvBtn').addEventListener('click', () => {
+        if (!loadedPayments.length) return;
+        api.exportRowsToCsv(
+          'arc3d-developer-payouts.csv',
+          ['Payout', 'Date', 'Amount', 'Status'],
+          loadedPayments.map((p) => [`PO-${p.pay_id}`, p.pay_date, p.pay_amt, p.pay_status])
+        );
+      });
+
+      api.payments.list()
+        .then((data) => {
+          loadedPayments = (data && data.payments) || [];
+          render(loadedPayments);
+        })
+        .catch((err) => {
+          api.showNotice(notice, 'error', err.message || 'Could not load payout history.');
+          countEl.textContent = '0 payouts';
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted)">Unable to load payouts.</td></tr>';
+        });
+    })();
+  </script>
 </body>
 </html>

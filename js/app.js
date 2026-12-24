@@ -93,21 +93,54 @@
   const fileInput = document.getElementById('fileInput');
   const fileList = document.getElementById('fileRowsList');
   if (dz && fileInput && fileList) {
-    const addRow = (name, size) => {
+    const selectedFiles = [];
+    window.Arc3DSelectedFiles = selectedFiles;
+
+    const escapeName = (str) => String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const formatSize = (bytes) => {
+      if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    };
+
+    const addFile = (file) => {
+      const id = 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      selectedFiles.push({ id, file });
+
       const row = document.createElement('div');
       row.className = 'file-row';
-      row.innerHTML = `<div class="flex items-center gap-2"><span class="text-sm">📄</span><strong class="text-sm">${name}</strong><span class="text-xs text-muted">${size}</span></div><button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px" onclick="this.closest('.file-row').remove()">Remove</button>`;
+      row.dataset.fileId = id;
+      row.innerHTML = `<div class="flex items-center gap-2"><span class="text-sm">📄</span><strong class="text-sm">${escapeName(file.name)}</strong><span class="text-xs text-muted">${formatSize(file.size)}</span></div><button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px" data-remove-file="${id}">Remove</button>`;
+      const removeBtn = row.querySelector('[data-remove-file]');
+      removeBtn.addEventListener('click', () => {
+        const idx = selectedFiles.findIndex((item) => item.id === id);
+        if (idx >= 0) selectedFiles.splice(idx, 1);
+        row.remove();
+        document.dispatchEvent(new CustomEvent('arc3d:files-changed', { detail: { files: selectedFiles.map((s) => s.file) } }));
+      });
       fileList.appendChild(row);
     };
+
+    const handleFiles = (files) => {
+      Array.from(files || []).forEach(addFile);
+      document.dispatchEvent(new CustomEvent('arc3d:files-changed', { detail: { files: selectedFiles.map((s) => s.file) } }));
+    };
+
     dz.addEventListener('click', () => fileInput.click());
     dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
     dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
     dz.addEventListener('drop', (e) => {
-      e.preventDefault(); dz.classList.remove('dragover');
-      Array.from(e.dataTransfer.files).forEach(f => addRow(f.name, (f.size / (1024 * 1024)).toFixed(1) + ' MB'));
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
     });
     fileInput.addEventListener('change', () => {
-      Array.from(fileInput.files).forEach(f => addRow(f.name, (f.size / (1024 * 1024)).toFixed(1) + ' MB'));
+      handleFiles(fileInput.files);
+      fileInput.value = '';
     });
   }
 })();

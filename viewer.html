@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — 3D Project Viewer</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="find-developer.html" class="nav-link">New project</a>
+        <a href="project-requests.html" class="nav-link">Requests</a>
+        <a href="viewer.html" class="nav-link active">3D viewer</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Arc3D viewer</span>
+        <span class="avatar-circle">3D</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="flex-between flex-wrap page-title-block">
+      <div>
+        <span class="eyebrow" id="viewerEyebrow">3D Project Viewer</span>
+        <h1 id="viewerTitle">Inspect 3D deliverables</h1>
+        <p id="viewerSubtitle">Select a project from the API or paste a direct model link (GLB, GLTF, OBJ, FBX).</p>
+      </div>
+      <div class="flex gap-2 items-center flex-wrap">
+        <span class="badge badge-purple" id="viewerFormatBadge">Ready</span>
+        <a href="#" target="_blank" rel="noopener" download id="viewerDownloadTop" class="btn btn-outline btn-sm" style="display:none">Download file ↓</a>
+      </div>
+    </div>
+
+    <div id="viewerNotice" class="api-notice"></div>
+
+    <div class="split-main">
+      <!-- Left: Three.js Stage + Toolbar -->
+      <section class="card">
+        <div id="viewerContainer" class="viewer-stage" aria-label="Interactive 3D model viewport"></div>
+
+        <div class="viewer-toolbar">
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-surface btn-sm" id="btnResetView">Reset view</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnAutoRotate" aria-pressed="false">Auto-rotate</button>
+            <button type="button" class="btn btn-surface btn-sm" id="btnToggleGrid" aria-pressed="true">Grid: On</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnWireframe" aria-pressed="false">Wireframe</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnPauseResume" aria-pressed="false">Pause</button>
+          </div>
+          <span class="text-xs text-muted" id="viewerStatsLabel">Drag to orbit · Scroll to zoom · Right-drag to pan</span>
+        </div>
+
+        <!-- Direct URL Loader -->
+        <hr class="divider mt-4" />
+        <form id="directUrlForm" class="flex gap-2 flex-wrap items-center">
+          <input
+            class="input"
+            id="directUrlInput"
+            type="text"
+            placeholder="Paste a GLB, GLTF, OBJ, or FBX URL (e.g. /uploads/... or https://...)"
+            style="flex:1;min-width:220px"
+          />
+          <button type="submit" class="btn btn-lavender btn-sm">Load URL</button>
+        </form>
+      </section>
+
+      <!-- Right Sidebar: Project Switcher + Metadata + Revisions -->
+      <aside class="flex" style="flex-direction:column;gap:16px">
+        <div class="card">
+          <div class="flex-between mb-2">
+            <h4>Projects</h4>
+            <button type="button" class="btn btn-outline btn-sm" id="refreshProjectsBtn" style="padding:4px 10px">Refresh</button>
+          </div>
+          <div id="projectListBox" class="flex" style="flex-direction:column;gap:8px;max-height:280px;overflow-y:auto">
+            <div class="skeleton-box" style="height:56px"></div>
+            <div class="skeleton-box" style="height:56px"></div>
+          </div>
+        </div>
+
+        <div class="card-lavender" id="activeProjectCard">
+          <span class="eyebrow-dark">Model metadata</span>
+          <h4 class="mt-2" id="metaTitle">No project selected</h4>
+          <p class="text-xs text-muted mt-1" id="metaDesc">Choose a project or load a model URL to view metadata.</p>
+          <div class="mt-2">
+            <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Source</span><strong class="text-xs" id="metaSource">—</strong></div>
+            <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Format</span><strong class="text-xs" id="metaFormat">—</strong></div>
+            <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">File size</span><strong class="text-xs" id="metaSize">—</strong></div>
+          </div>
+          <div class="flex gap-2 mt-3 flex-wrap">
+            <a href="upload-project.html" id="metaUploadLink" class="btn btn-plum btn-sm" style="display:none">Upload deliverable ↑</a>
+          </div>
+        </div>
+
+        <div class="card" id="revisionsCard" style="display:none">
+          <h4>Revision notes</h4>
+          <div class="flex mt-2" style="flex-direction:column;gap:6px;max-height:150px;overflow-y:auto" id="viewerRevisionsList">
+            <div class="text-xs text-muted">No revisions yet.</div>
+          </div>
+          <form id="viewerRevisionForm" class="flex gap-2 mt-3">
+            <input class="input" id="viewerRevisionInput" type="text" placeholder="Add note..." maxlength="150" required style="padding:8px 10px;font-size:12px" />
+            <button type="submit" class="btn btn-surface btn-sm">Send</button>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / 3D project viewer</span>
+      <div class="footer-links">
+        <a href="index.html">Home</a>
+        <a href="upload-project.html">Upload deliverables</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script type="module">
+    import { Arc3DViewer } from './js/viewer.js';
+
+    const api = window.Arc3DApi;
+    const notice = document.getElementById('viewerNotice');
+    const container = document.getElementById('viewerContainer');
+    const projectListBox = document.getElementById('projectListBox');
+    const formatBadge = document.getElementById('viewerFormatBadge');
+    const statsLabel = document.getElementById('viewerStatsLabel');
+    const downloadTop = document.getElementById('viewerDownloadTop');
+    const directUrlInput = document.getElementById('directUrlInput');
+    const revisionsCard = document.getElementById('revisionsCard');
+    const uploadLink = document.getElementById('metaUploadLink');
+
+    let projects = [];
+    let activeProjectId = null;
+    let gridVisible = true;
+    let autoRotate = false;
+    let wireframe = false;
+
+    const viewer = new Arc3DViewer(container, {
+      showGrid: true,
+      autoRotate: false,
+      onModelLoaded({ url, ext, stats, meta }) {
+        const fmt = (ext || '').replace('.', '').toUpperCase() || '3D';
+        formatBadge.textContent = fmt;
+        formatBadge.className = 'badge badge-success';
+        statsLabel.textContent = `${stats.meshes.toLocaleString()} mesh${stats.meshes === 1 ? '' : 'es'} · ${stats.triangles.toLocaleString()} triangles`;
+        downloadTop.href = url;
+        downloadTop.style.display = 'inline-flex';
+        document.getElementById('metaFormat').textContent = fmt;
+        document.getElementById('metaSize').textContent = meta?.size ? api.formatBytes(meta.size) : '—';
+        document.getElementById('metaSource').textContent = meta?.provider || 'External URL';
+      },
+      onStateChange(state, payload) {
+        if (state === 'loading') {
+          formatBadge.textContent = 'Loading...';
+          formatBadge.className = 'badge badge-purple';
+          downloadTop.style.display = 'none';
+        } else if (state === 'error' || state === 'context-lost') {
+          formatBadge.textContent = 'Error';
+          formatBadge.className = 'badge badge-warning';
+        } else if (state === 'unsupported') {
+          formatBadge.textContent = (payload.ext || '').replace('.', '').toUpperCase() || 'File';
+          formatBadge.className = 'badge badge-warning';
+          downloadTop.href = payload.url;
+          downloadTop.style.display = 'inline-flex';
+        } else if (state === 'empty') {
+          formatBadge.textContent = 'No model';
+          formatBadge.className = 'badge badge-neutral';
+          statsLabel.textContent = 'Drag to orbit · Scroll to zoom · Right-drag to pan';
+          downloadTop.style.display = 'none';
+        }
+      },
+    });
+
+    // Clean GPU disposal on unmount/navigation
+    const cleanup = () => viewer.dispose();
+    window.addEventListener('pagehide', cleanup);
+    window.addEventListener('beforeunload', cleanup);
+
+    // Toolbar controls
+    document.getElementById('btnResetView').addEventListener('click', () => viewer.resetView());
+
+    document.getElementById('btnAutoRotate').addEventListener('click', (e) => {
+      autoRotate = !autoRotate;
+      viewer.setAutoRotate(autoRotate);
+      e.currentTarget.setAttribute('aria-pressed', String(autoRotate));
+      e.currentTarget.className = autoRotate ? 'btn btn-lavender btn-sm' : 'btn btn-outline btn-sm';
+    });
+
+    document.getElementById('btnToggleGrid').addEventListener('click', (e) => {
+      gridVisible = !gridVisible;
+      viewer.setGridVisible(gridVisible);
+      e.currentTarget.textContent = gridVisible ? 'Grid: On' : 'Grid: Off';
+      e.currentTarget.setAttribute('aria-pressed', String(gridVisible));
+      e.currentTarget.className = gridVisible ? 'btn btn-surface btn-sm' : 'btn btn-outline btn-sm';
+    });
+
+    document.getElementById('btnWireframe').addEventListener('click', (e) => {
+      wireframe = !wireframe;
+      viewer.setWireframe(wireframe);
+      e.currentTarget.setAttribute('aria-pressed', String(wireframe));
+      e.currentTarget.className = wireframe ? 'btn btn-lavender btn-sm' : 'btn btn-outline btn-sm';
+    });
+
+    document.getElementById('btnPauseResume').addEventListener('click', (e) => {
+      if (viewer.isLoopPaused()) {
+        viewer.resume();
+        e.currentTarget.textContent = 'Pause';
+        e.currentTarget.setAttribute('aria-pressed', 'false');
+        e.currentTarget.className = 'btn btn-outline btn-sm';
+      } else {
+        viewer.pause();
+        e.currentTarget.textContent = 'Resume';
+        e.currentTarget.setAttribute('aria-pressed', 'true');
+        e.currentTarget.className = 'btn btn-lavender btn-sm';
+      }
+    });
+
+    function updateUrlQuery(paramsPatch) {
+      const next = new URL(window.location.href);
+      Object.entries(paramsPatch).forEach(([k, v]) => {
+        if (v === null || v === undefined || v === '') next.searchParams.delete(k);
+        else next.searchParams.set(k, String(v));
+      });
+      window.history.replaceState({}, '', next.toString());
+    }
+
+    async function loadRevisions(projectId) {
+      const list = document.getElementById('viewerRevisionsList');
+      revisionsCard.style.display = 'block';
+      list.innerHTML = '<div class="text-xs text-muted">Loading...</div>';
+      try {
+        const res = await api.revisions.list(projectId);
+        const revs = (res && res.revisions) || [];
+        if (!revs.length) {
+          list.innerHTML = '<div class="text-xs text-muted">No revisions yet.</div>';
+          return;
+        }
+        list.innerHTML = revs.map((r) => `
+          <div style="padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--border);font-size:12px">
+            ${api.escapeHtml(r.prorev_description)}
+          </div>
+        `).join('');
+      } catch (_) {
+        list.innerHTML = '<div class="text-xs text-muted">Unable to load revisions.</div>';
+      }
+    }
+
+    document.getElementById('viewerRevisionForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeProjectId) return;
+      const input = document.getElementById('viewerRevisionInput');
+      const note = input.value.trim();
+      if (!note) return;
+      try {
+        await api.revisions.create(activeProjectId, note);
+        input.value = '';
+        await loadRevisions(activeProjectId);
+      } catch (err) {
+        api.showNotice(notice, 'error', err.message || 'Could not post revision note.');
+      }
+    });
+
+    async function selectProject(project) {
+      if (!project) return;
+      activeProjectId = project.pro_id;
+      updateUrlQuery({ projectId: project.pro_id, url: null });
+      renderProjectList();
+
+      const info = api.parseProjectInfo(project.pro_info);
+      const title = api.getProjectTitle(project);
+      const link = api.getProjectModelLink(project);
+
+      document.getElementById('viewerEyebrow').textContent = `3D Project Viewer / ARC-${project.pro_id}`;
+      document.getElementById('viewerTitle').textContent = title;
+      document.getElementById('viewerSubtitle').textContent = `${project.pack_name || 'Standard'} package · ${project.pack_duration || ''}`;
+      document.getElementById('metaTitle').textContent = title;
+      document.getElementById('metaDesc').textContent = info.description || 'No description provided.';
+      document.getElementById('metaSource').textContent = link ? link.provider : '—';
+      document.getElementById('metaSize').textContent = link?.size ? api.formatBytes(link.size) : '—';
+      document.getElementById('metaFormat').textContent = link ? api.getFileExtension(link.originalName || link.url).replace('.', '').toUpperCase() || '—' : '—';
+
+      const user = api.getCurrentUser();
+      if (user && (user.role === 'developer' || user.role === 'admin')) {
+        uploadLink.href = `upload-project.html?projectId=${encodeURIComponent(project.pro_id)}`;
+        uploadLink.style.display = 'inline-flex';
+      } else {
+        uploadLink.style.display = 'none';
+      }
+
+      loadRevisions(project.pro_id);
+
+      if (!link || !link.url) {
+        directUrlInput.value = '';
+        viewer.showEmpty(title, 'No 3D model link is attached to this project yet. Upload a GLB, GLTF, OBJ, or FBX deliverable or paste a model URL below.');
+        return;
+      }
+
+      directUrlInput.value = link.url;
+      await viewer.loadModel(link.url, {
+        title,
+        originalName: link.originalName,
+        size: link.size,
+        provider: link.provider,
+        project,
+      });
+    }
+
+    function renderProjectList() {
+      if (!api.getToken()) {
+        projectListBox.innerHTML = `<div class="empty-state-box">
+          <a href="signin.html?next=viewer.html" class="text-accent" style="font-weight:600">Sign in</a> to load your Arc3D projects, or paste a public 3D model URL below.
+        </div>`;
+        return;
+      }
+      if (!projects.length) {
+        projectListBox.innerHTML = '<div class="empty-state-box">No projects found in your workspace.</div>';
+        return;
+      }
+      projectListBox.innerHTML = projects.map((p) => {
+        const isActive = String(p.pro_id) === String(activeProjectId);
+        const link = api.getProjectModelLink(p);
+        const ext = link ? api.getFileExtension(link.originalName || link.url).replace('.', '').toUpperCase() : '';
+        return `
+          <button type="button" class="viewer-project-item ${isActive ? 'active' : ''}" data-pick-project="${api.escapeHtml(p.pro_id)}">
+            <div class="flex-between">
+              <strong class="text-sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${api.escapeHtml(api.getProjectTitle(p))}</strong>
+              ${ext ? `<span class="badge badge-purple" style="padding:2px 8px;font-size:10.5px">${api.escapeHtml(ext)}</span>` : ''}
+            </div>
+            <div class="text-xs text-muted mt-1">ARC-${api.escapeHtml(p.pro_id)} · ${api.escapeHtml(p.pack_name || 'Standard')}</div>
+          </button>
+        `;
+      }).join('');
+
+      projectListBox.querySelectorAll('[data-pick-project]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = projects.find((p) => String(p.pro_id) === btn.dataset.pickProject);
+          if (picked) selectProject(picked);
+        });
+      });
+    }
+
+    async function loadProjectsList(initialProjectId) {
+      if (!api.getToken()) {
+        renderProjectList();
+        return;
+      }
+      try {
+        const data = await api.projects.list();
+        projects = (data && data.projects) || [];
+        renderProjectList();
+        if (initialProjectId) {
+          const match = projects.find((p) => String(p.pro_id) === String(initialProjectId));
+          if (match) await selectProject(match);
+          else viewer.showFallback('Project not found', `Project #${initialProjectId} was not found in your account.`, { retry: false });
+        } else if (projects.length && !directUrlInput.value.trim()) {
+          await selectProject(projects[0]);
+        }
+      } catch (err) {
+        api.showNotice(notice, 'error', err.message || 'Could not load projects from the API.');
+        projectListBox.innerHTML = '<div class="empty-state-box">Unable to fetch projects.</div>';
+      }
+    }
+
+    document.getElementById('refreshProjectsBtn').addEventListener('click', () => loadProjectsList(activeProjectId));
+
+    document.getElementById('directUrlForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      api.showNotice(notice, '', '');
+      const rawUrl = directUrlInput.value.trim();
+      if (!rawUrl) return;
+      activeProjectId = null;
+      revisionsCard.style.display = 'none';
+      uploadLink.style.display = 'none';
+      renderProjectList();
+      updateUrlQuery({ projectId: null, url: rawUrl });
+
+      const name = api.filenameFromUrl(rawUrl);
+      document.getElementById('viewerEyebrow').textContent = '3D Project Viewer / Direct URL';
+      document.getElementById('viewerTitle').textContent = name;
+      document.getElementById('viewerSubtitle').textContent = 'Loaded directly from provided link';
+      document.getElementById('metaTitle').textContent = name;
+      document.getElementById('metaDesc').textContent = rawUrl;
+      document.getElementById('metaSource').textContent = 'Direct URL';
+
+      await viewer.loadModel(rawUrl, { originalName: name, provider: 'Direct URL' });
+    });
+
+    // Boot from query params (?projectId= or ?url= / ?model=)
+    const params = new URLSearchParams(window.location.search);
+    const paramUrl = params.get('url') || params.get('model');
+    const paramProjectId = params.get('projectId') || params.get('id');
+
+    if (paramUrl) {
+      directUrlInput.value = paramUrl;
+      const customTitle = params.get('title') || api.filenameFromUrl(paramUrl);
+      document.getElementById('viewerTitle').textContent = customTitle;
+      document.getElementById('metaTitle').textContent = customTitle;
+      document.getElementById('metaDesc').textContent = paramUrl;
+      viewer.loadModel(paramUrl, { title: customTitle, originalName: api.filenameFromUrl(paramUrl), provider: 'Query URL' });
+      loadProjectsList(null);
+    } else {
+      loadProjectsList(paramProjectId);
+    }
+  </script>
+</body>
+</html>

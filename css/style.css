@@ -687,3 +687,143 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
   .nav-center { display: none; }
   .admin-content, .admin-topbar { padding-left: 16px; padding-right: 16px; }
 }
+
+/* ==========================================================================
+   Arc3D 3D Viewer & Async Loading / State Helpers
+   ========================================================================== */
+@keyframes arc3d-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes arc3d-spin {
+  to { transform: rotate(360deg); }
+}
+
+.skeleton-box {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--surface-inner) 25%, #1d3354 50%, var(--surface-inner) 75%);
+  background-size: 200% 100%;
+  animation: arc3d-shimmer 1.4s ease-in-out infinite;
+}
+
+.api-notice {
+  display: none;
+  margin-bottom: 16px;
+}
+
+.empty-state-box {
+  padding: 28px 20px;
+  text-align: center;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.viewer-stage {
+  position: relative;
+  width: 100%;
+  min-height: 480px;
+  height: 58vh;
+  max-height: 680px;
+  background: radial-gradient(circle at 50% 35%, #182b47 0%, #0b192d 62%, #071526 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.viewer-stage.viewer-stage-compact {
+  min-height: 220px;
+  height: 230px;
+  max-height: 260px;
+}
+
+.viewer-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+}
+
+.viewer-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  gap: 10px;
+  background: rgba(7, 21, 38, 0.86);
+  backdrop-filter: blur(4px);
+  z-index: 5;
+}
+
+.viewer-overlay.hidden {
+  display: none;
+}
+
+.viewer-spinner {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid rgba(195, 150, 255, 0.25);
+  border-top-color: var(--accent);
+  animation: arc3d-spin 0.8s linear infinite;
+}
+
+.viewer-progress-track {
+  width: min(260px, 85%);
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-pill);
+  overflow: hidden;
+}
+
+.viewer-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-mid), var(--lavender));
+  transition: width 0.14s ease;
+}
+
+.viewer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.viewer-project-item {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+}
+
+.viewer-project-item:hover {
+  border-color: #3D526F;
+  background: var(--surface-inner);
+}
+
+.viewer-project-item.active {
+  border-color: var(--accent);
+  background: var(--surface-active);
+}
+
+.upload-progress-wrap {
+  display: none;
+  margin-top: 12px;
+}
+.upload-progress-wrap.visible {
+  display: block;
+}

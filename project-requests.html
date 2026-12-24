@@ -13,6 +13,7 @@
       <nav class="nav-center">
         <a href="project-requests.html" class="nav-link active">Project requests</a>
         <a href="upload-project.html" class="nav-link">My projects</a>
+        <a href="viewer.html" class="nav-link">3D viewer</a>
         <a href="developer-payment-history.html" class="nav-link">Earnings</a>
       </nav>
       <div class="nav-right">
@@ -41,70 +42,21 @@
       </div>
     </div>
 
+    <div id="requestsNotice" class="api-notice mt-2"></div>
+
     <div class="flex-between mt-3 mb-2 text-xs text-muted">
-      <span>3 new requests</span>
+      <span id="reqCountLabel">Loading projects...</span>
       <span>Sort: <strong style="color:var(--text)">Most recent ▾</strong></span>
     </div>
 
-    <div class="grid-3">
-      <!-- Featured Lavender Card -->
-      <article class="card-lavender req-card" data-tags="new">
-        <div class="flex-between">
-          <span class="text-xs" style="font-weight:700;color:#552781">ARC-1052</span>
-          <span class="badge badge-lavender-dark">Standard</span>
-        </div>
-        <h3 class="mt-2" style="font-size:21px">Two-storey family villa</h3>
-        <div class="text-xs text-muted mt-1" style="font-weight:600">Riya Sharma · Architecture</div>
-        <p class="text-xs text-muted mt-2">Exterior and living-area renders plus a textured 3D model.</p>
-        <div class="mt-3">
-          <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Delivery due</span><strong class="text-xs">19 Dec 2026</strong></div>
-          <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Est. payout</span><strong class="text-xs">₹11,699.10</strong></div>
-        </div>
-        <div class="flex-between mt-3">
-          <a href="developer-project-description.html" class="btn btn-plum btn-sm">View brief ↗</a>
-          <span class="text-xs text-muted" style="font-weight:600">New request</span>
-        </div>
-      </article>
-
-      <article class="card req-card" data-tags="new">
-        <div class="flex-between">
-          <span class="eyebrow">ARC-1051</span>
-          <span class="badge badge-warning">Urgent</span>
-        </div>
-        <h3 class="mt-2" style="font-size:21px">Ceramic lighting collection</h3>
-        <div class="text-xs text-muted mt-1" style="font-weight:600">Anthony D'Souza · Product</div>
-        <p class="text-xs text-muted mt-2">Studio renders of three ceramic lamps with two finishes each.</p>
-        <div class="mt-3">
-          <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Delivery due</span><strong class="text-xs">12 Dec 2026</strong></div>
-          <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Est. payout</span><strong class="text-xs">₹8,100</strong></div>
-        </div>
-        <div class="flex-between mt-3">
-          <a href="developer-project-description.html" class="btn btn-outline btn-sm">View brief ↗</a>
-          <span class="text-xs text-dim">New request</span>
-        </div>
-      </article>
-
-      <article class="card req-card" data-tags="new">
-        <div class="flex-between">
-          <span class="eyebrow">ARC-1049</span>
-          <span class="badge badge-purple">Standard</span>
-        </div>
-        <h3 class="mt-2" style="font-size:21px">Studio loft interiors</h3>
-        <div class="text-xs text-muted mt-1" style="font-weight:600">Neha Patel · Interiors</div>
-        <p class="text-xs text-muted mt-2">Interior render set for a compact loft, with day and evening lighting.</p>
-        <div class="mt-3">
-          <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Delivery due</span><strong class="text-xs">23 Dec 2026</strong></div>
-          <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Est. payout</span><strong class="text-xs">₹9,900</strong></div>
-        </div>
-        <div class="flex-between mt-3">
-          <a href="developer-project-description.html" class="btn btn-outline btn-sm">View brief ↗</a>
-          <span class="text-xs text-dim">New request</span>
-        </div>
-      </article>
+    <div class="grid-3" id="requestsGrid">
+      <div class="card"><div class="skeleton-box" style="height:190px"></div></div>
+      <div class="card"><div class="skeleton-box" style="height:190px"></div></div>
+      <div class="card"><div class="skeleton-box" style="height:190px"></div></div>
     </div>
 
     <div class="card flex-between mt-4" style="padding:18px 24px">
-      <span class="text-sm text-muted">Accepted requests move to My projects.</span>
+      <span class="text-sm text-muted">Upload deliverables or inspect models in the browser 3D viewer.</span>
       <a href="upload-project.html" class="btn btn-outline btn-sm">Go to My projects →</a>
     </div>
   </main>
@@ -118,6 +70,60 @@
       </div>
     </div>
   </footer>
+  <script src="js/api.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const api = window.Arc3DApi;
+      if (!api.requireAuth()) return;
+
+      const grid = document.getElementById('requestsGrid');
+      const countEl = document.getElementById('reqCountLabel');
+      const notice = document.getElementById('requestsNotice');
+
+      function renderProjects(projects) {
+        countEl.textContent = `${projects.length} project${projects.length === 1 ? '' : 's'}`;
+        if (!projects.length) {
+          grid.innerHTML = '<div class="empty-state-box" style="grid-column:1/-1">No projects assigned to your account yet.</div>';
+          return;
+        }
+        grid.innerHTML = projects.map((p, idx) => {
+          const isFeatured = idx === 0;
+          const info = api.parseProjectInfo(p.pro_info);
+          const title = api.getProjectTitle(p);
+          const link = api.getProjectModelLink(p);
+          const has3D = link && api.isViewable3D(link.originalName || link.url);
+          const tags = ['new', (p.pack_name || '').toLowerCase(), has3D ? 'accepted' : ''].filter(Boolean).join(' ');
+          return `
+            <article class="${isFeatured ? 'card-lavender' : 'card'} req-card" data-tags="${api.escapeHtml(tags)}">
+              <div class="flex-between">
+                <span class="text-xs" style="font-weight:700;${isFeatured ? 'color:#552781' : 'color:var(--accent)'}">ARC-${api.escapeHtml(p.pro_id)}</span>
+                <span class="badge ${isFeatured ? 'badge-lavender-dark' : 'badge-purple'}">${api.escapeHtml(p.pack_name || 'Standard')}</span>
+              </div>
+              <h3 class="mt-2" style="font-size:21px">${api.escapeHtml(title)}</h3>
+              <p class="text-xs text-muted mt-2">${api.escapeHtml((info.description || 'No description provided.').slice(0, 110))}</p>
+              <div class="mt-3">
+                <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Duration</span><strong class="text-xs">${api.escapeHtml(p.pack_duration || '—')}</strong></div>
+                <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Package price</span><strong class="text-xs">${api.formatCurrencyINR(p.pack_price)}</strong></div>
+              </div>
+              <div class="flex gap-2 mt-3 flex-wrap">
+                <a href="developer-project-description.html?projectId=${encodeURIComponent(p.pro_id)}" class="btn ${isFeatured ? 'btn-plum' : 'btn-outline'} btn-sm">View brief ↗</a>
+                <a href="upload-project.html?projectId=${encodeURIComponent(p.pro_id)}" class="btn btn-surface btn-sm">Upload</a>
+                ${has3D ? `<a href="viewer.html?projectId=${encodeURIComponent(p.pro_id)}" class="btn btn-lavender btn-sm">3D ↗</a>` : ''}
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      api.projects.list()
+        .then((data) => renderProjects((data && data.projects) || []))
+        .catch((err) => {
+          countEl.textContent = '0 projects';
+          api.showNotice(notice, 'error', err.message || 'Could not fetch project requests.');
+          grid.innerHTML = '<div class="empty-state-box" style="grid-column:1/-1">Unable to load projects from the API.</div>';
+        });
+    })();
+  </script>
 </body>
 </html>

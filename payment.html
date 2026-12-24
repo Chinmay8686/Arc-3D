@@ -74,24 +74,25 @@
 
       <!-- Order Summary -->
       <aside class="card">
-        <span class="badge badge-purple">STANDARD PACKAGE</span>
+        <span class="badge badge-purple" id="payPkgBadge">PACKAGE</span>
         <h2 class="mt-2" style="font-size:22px">Order summary</h2>
         <div class="mt-3">
-          <strong class="text-sm">Two-storey family villa</strong>
-          <div class="text-xs text-muted mt-1">Developer: Chinmay Yannawar</div>
+          <strong class="text-sm" id="payProjName">New Arc3D project</strong>
+          <div class="text-xs text-muted mt-1" id="payDevName">Developer: —</div>
         </div>
         <div class="mt-3">
-          <div class="kv-row"><span class="text-muted">Standard package</span><strong>₹12,999</strong></div>
-          <div class="kv-row"><span class="text-muted">GST (18%)</span><strong>₹2,340</strong></div>
+          <div class="kv-row"><span class="text-muted" id="payPkgLabel">Package price</span><strong id="paySubtotal">₹0</strong></div>
+          <div class="kv-row"><span class="text-muted">GST (18%)</span><strong id="payGst">₹0</strong></div>
         </div>
         <hr class="divider" />
         <div class="flex-between">
           <strong>Total due</strong>
-          <span style="font-size:24px;font-weight:700">₹15,339</span>
+          <span style="font-size:24px;font-weight:700" id="payTotal">₹0</span>
         </div>
-        <a href="client-payment-history.html" class="btn btn-lavender btn-block mt-3">Pay ₹15,339 →</a>
+        <div id="paymentNotice" class="api-notice mt-3"></div>
+        <button type="button" class="btn btn-lavender btn-block mt-3" id="submitPaymentBtn">Pay now →</button>
         <div class="mt-3">
-          <a href="index.html#plans" class="text-xs" style="font-weight:600">Change package</a>
+          <a href="project-description.html" class="text-xs" style="font-weight:600">Change package</a>
         </div>
       </aside>
     </div>
@@ -110,6 +111,70 @@
       </div>
     </div>
   </footer>
+  <script src="js/api.js"></script>
   <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const api = window.Arc3DApi;
+      const auth = api.requireAuth();
+      if (!auth) return;
+
+      const draft = api.getDraft();
+      const user = auth.user;
+      document.getElementById('billName').value = user.full_name || '';
+      document.getElementById('billEmail').value = user.email || '';
+
+      const pkg = draft.package || (draft.createdProject ? {
+        pack_name: draft.createdProject.pack_name,
+        pack_price: draft.createdProject.pack_price,
+      } : null);
+
+      const baseAmt = pkg ? Number(pkg.pack_price || 0) : 0;
+      const gstAmt = Math.round(baseAmt * 0.18 * 100) / 100;
+      const totalAmt = Math.round((baseAmt + gstAmt) * 100) / 100;
+
+      document.getElementById('payPkgBadge').textContent = (pkg?.pack_name || 'Standard').toUpperCase() + ' PACKAGE';
+      document.getElementById('payProjName').textContent = draft.name || (draft.createdProject ? api.getProjectTitle(draft.createdProject) : 'New Arc3D project');
+      document.getElementById('payDevName').textContent = `Developer: ${draft.developer?.full_name || draft.createdProject?.developer_name || '—'}`;
+      document.getElementById('payPkgLabel').textContent = pkg?.pack_name || 'Package';
+      document.getElementById('paySubtotal').textContent = api.formatCurrencyINR(baseAmt);
+      document.getElementById('payGst').textContent = api.formatCurrencyINR(gstAmt);
+      document.getElementById('payTotal').textContent = api.formatCurrencyINR(totalAmt);
+
+      const payBtn = document.getElementById('submitPaymentBtn');
+      const notice = document.getElementById('paymentNotice');
+      payBtn.textContent = totalAmt > 0 ? `Pay ${api.formatCurrencyINR(totalAmt)} →` : 'Record payment →';
+
+      payBtn.addEventListener('click', async () => {
+        api.showNotice(notice, '', '');
+        const payAmt = totalAmt > 0 ? totalAmt : 0;
+        if (!payAmt) {
+          api.showNotice(notice, 'warning', 'No package amount found. Please select a package in Step 02.');
+          return;
+        }
+
+        const originalText = payBtn.textContent;
+        payBtn.disabled = true;
+        payBtn.textContent = 'Processing payment...';
+
+        try {
+          await api.payments.create({
+            pay_amt: payAmt,
+            pay_status: 'Paid',
+          });
+          api.clearDraft();
+          api.showNotice(notice, 'success', 'Payment recorded! Redirecting to payment history...');
+          setTimeout(() => {
+            window.location.href = 'client-payment-history.html';
+          }, 500);
+        } catch (err) {
+          api.showNotice(notice, 'error', err.message || 'Could not process payment.');
+        } finally {
+          payBtn.disabled = false;
+          payBtn.textContent = originalText;
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
