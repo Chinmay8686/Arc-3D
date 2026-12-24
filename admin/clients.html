@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D Admin — Clients</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <div>
+        <a href="../index.html" class="brand">ARC<span>3D</span></a>
+        <div class="text-xs text-dim" style="letter-spacing:0.06em;margin-top:4px">ADMIN WORKSPACE</div>
+        <div class="admin-nav-label">MARKETPLACE</div>
+        <nav class="admin-nav">
+          <a href="clients.html" class="active">👥 Clients</a>
+          <a href="developers.html">&lt;/&gt; Developers</a>
+          <a href="projects.html">📦 Projects</a>
+         
+        </nav>
+      </div>
+      <div class="admin-ops-box">
+        <div class="text-sm" style="font-weight:600">🛡 Operations</div>
+        <div class="text-xs text-dim mt-1">Internal access</div>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div>Workspace &nbsp;/&nbsp; <strong style="color:var(--text)">Clients</strong></div>
+        <div class="flex items-center gap-2">
+          <span id="adminDateLabel">—</span>
+          <span class="badge badge-success" id="adminDataBadge">Live API</span>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        <div id="adminNotice" class="api-notice"></div>
+
+        <div class="flex-between flex-wrap mb-3">
+          <div>
+            <span class="eyebrow">Admin / Clients</span>
+            <h1 class="mt-1" style="font-size:34px">Clients</h1>
+            <p class="text-sm text-muted mt-1">Find client accounts and review their project and payment history.</p>
+          </div>
+          <button type="button" class="btn btn-lavender btn-sm" id="exportClientsCsv">Export CSV ↓</button>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="text-xs text-muted">Total clients</div>
+            <div class="stat-num" id="statClients">—</div>
+            <div class="text-xs text-dim">Registered client accounts</div>
+          </div>
+          <div class="card">
+            <div class="text-xs text-muted">Total users</div>
+            <div class="stat-num" id="statUsers">—</div>
+            <div class="text-xs text-dim">All roles in workspace</div>
+          </div>
+          <div class="card">
+            <div class="text-xs text-muted">Total revenue</div>
+            <div class="stat-num" id="statRevenue">—</div>
+            <div class="text-xs text-dim">Paid &amp; settled payments</div>
+          </div>
+        </div>
+
+        <section class="table-card mt-4">
+          <div class="flex-between flex-wrap">
+            <div>
+              <h3>Client directory</h3>
+              <p class="text-xs text-dim mt-1">Accounts fetched from /api/admin/users</p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <div class="search-input-wrap" style="min-width:210px">
+                <span class="search-icon">🔍</span>
+                <input type="text" placeholder="Search by name or email" data-search-target=".client-row" style="padding-top:8px;padding-bottom:8px;font-size:12px" />
+              </div>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Account ID</th>
+                  <th>Role</th>
+                  <th>Joined</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="clientsBody">
+                <tr><td colspan="5"><div class="skeleton-box" style="height:40px"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span id="clientsCount">Loading clients...</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <script src="../js/api.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    (function () {
+      const api = window.Arc3DApi;
+      const auth = api.requireAuth(['admin']);
+      if (!auth) return;
+
+      document.getElementById('adminDateLabel').textContent = api.formatDate(new Date());
+      const notice = document.getElementById('adminNotice');
+      const tbody = document.getElementById('clientsBody');
+      const countEl = document.getElementById('clientsCount');
+      let clients = [];
+
+      if (auth.forbidden) {
+        api.showNotice(notice, 'warning', 'Admin access required to view user directory (403 Forbidden).');
+        document.getElementById('adminDataBadge').textContent = 'Restricted';
+        document.getElementById('adminDataBadge').className = 'badge badge-warning';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">Sign in with an admin account to access this page.</td></tr>';
+        countEl.textContent = 'Access restricted';
+        return;
+      }
+
+      document.getElementById('exportClientsCsv').addEventListener('click', () => {
+        if (!clients.length) return;
+        api.exportRowsToCsv(
+          'arc3d-clients.csv',
+          ['User ID', 'Name', 'Email', 'Role', 'Joined'],
+          clients.map((u) => [u.user_id, u.full_name, u.email, u.role, u.created_at])
+        );
+      });
+
+      Promise.all([api.admin.users(), api.admin.reports()])
+        .then(([usersRes, reports]) => {
+          const allUsers = (usersRes && usersRes.users) || [];
+          clients = allUsers.filter((u) => u.role === 'client');
+          document.getElementById('statClients').textContent = String(clients.length);
+          document.getElementById('statUsers').textContent = String(reports.totalUsers ?? allUsers.length);
+          document.getElementById('statRevenue').textContent = api.formatCurrencyINR(reports.totalRevenue || 0);
+          countEl.textContent = `Showing ${clients.length} client${clients.length === 1 ? '' : 's'}`;
+
+          if (!clients.length) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--text-muted)">No client accounts registered yet.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = clients.map((u) => `
+            <tr class="client-row">
+              <td><strong>${api.escapeHtml(u.full_name)}</strong><div class="text-xs text-dim">${api.escapeHtml(u.email)}</div></td>
+              <td class="text-muted">CL-${api.escapeHtml(u.user_id)}</td>
+              <td>${api.escapeHtml(u.role)}</td>
+              <td class="text-muted">${api.formatDate(u.created_at)}</td>
+              <td><span class="badge badge-success">Active</span></td>
+            </tr>
+          `).join('');
+        })
+        .catch((err) => {
+          api.showNotice(notice, 'error', err.message || 'Could not load clients.');
+          document.getElementById('adminDataBadge').textContent = 'Error';
+          document.getElementById('adminDataBadge').className = 'badge badge-warning';
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">Unable to fetch client directory.</td></tr>';
+          countEl.textContent = '0 clients';
+        });
+    })();
+  </script>
+</body>
+</html>

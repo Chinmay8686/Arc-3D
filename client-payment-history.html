@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — Client payment history</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="find-developer.html" class="nav-link">New project</a>
+        <a href="project-description.html" class="nav-link">My projects</a>
+        <a href="viewer.html" class="nav-link">3D viewer</a>
+        <a href="client-payment-history.html" class="nav-link active">Payments</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Client workspace</span>
+        <span class="avatar-circle">RS</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="page-title-block">
+      <span class="eyebrow">Client workspace / Payments</span>
+      <h1>Payment history</h1>
+      <p>Track project charges, check payment status, and find your invoices.</p>
+    </div>
+
+    <div id="paymentNotice" class="api-notice"></div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="text-xs text-muted">Total paid</div>
+        <div class="stat-num" id="statTotalPaid">—</div>
+        <div class="text-xs text-dim">Across completed payments</div>
+      </div>
+      <div class="card">
+        <div class="text-xs text-muted">Paid invoices</div>
+        <div class="stat-num" id="statPaidCount">—</div>
+        <div class="text-xs text-dim">Confirmed transactions</div>
+      </div>
+      <div class="card">
+        <div class="text-xs text-muted">Payment pending</div>
+        <div class="stat-num" id="statPendingAmt">—</div>
+        <div class="text-xs text-dim" id="statPendingSub">Awaiting payment</div>
+      </div>
+    </div>
+
+    <section class="table-card mt-4">
+      <div class="flex-between flex-wrap">
+        <h3>Transactions</h3>
+        <div class="flex gap-2 flex-wrap">
+          <button type="button" class="btn btn-outline btn-sm" id="exportCsvBtn">Export CSV ↓</button>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="paymentsTableBody">
+            <tr><td colspan="5"><div class="skeleton-box" style="height:40px"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="text-xs text-dim mt-3" id="paymentsCount">Loading transactions...</div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / Client workspace</span>
+      <div class="footer-links">
+        <a href="#">Help center</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </footer>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const api = window.Arc3DApi;
+      if (!api.requireAuth()) return;
+
+      const notice = document.getElementById('paymentNotice');
+      const tbody = document.getElementById('paymentsTableBody');
+      const countEl = document.getElementById('paymentsCount');
+      let loadedPayments = [];
+
+      function renderPayments(rows) {
+        const paid = rows.filter((p) => ['Paid', 'Settled'].includes(p.pay_status));
+        const pending = rows.filter((p) => !['Paid', 'Settled'].includes(p.pay_status));
+        const totalPaid = paid.reduce((s, p) => s + Number(p.pay_amt || 0), 0);
+        const totalPending = pending.reduce((s, p) => s + Number(p.pay_amt || 0), 0);
+
+        document.getElementById('statTotalPaid').textContent = api.formatCurrencyINR(totalPaid);
+        document.getElementById('statPaidCount').textContent = String(paid.length);
+        document.getElementById('statPendingAmt').textContent = api.formatCurrencyINR(totalPending);
+        document.getElementById('statPendingSub').textContent = `${pending.length} invoice${pending.length === 1 ? '' : 's'} awaiting payment`;
+        countEl.textContent = `Showing ${rows.length} transaction${rows.length === 1 ? '' : 's'}`;
+
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--text-muted)">No payments recorded yet.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = rows.map((p) => {
+          const isPaid = ['Paid', 'Settled'].includes(p.pay_status);
+          return `
+            <tr>
+              <td><strong>INV-${api.escapeHtml(p.pay_id)}</strong></td>
+              <td class="text-muted">${api.formatDate(p.pay_date)}</td>
+              <td>${api.formatCurrencyINR(p.pay_amt)}</td>
+              <td><span class="badge ${isPaid ? 'badge-success' : 'badge-warning'}">${api.escapeHtml(p.pay_status)}</span></td>
+              <td>${isPaid ? '<span class="text-xs text-muted">Confirmed</span>' : '<a href="payment.html" class="text-accent" style="font-weight:600">Pay now ↗</a>'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        if (!loadedPayments.length) return;
+        api.exportRowsToCsv(
+          'arc3d-client-payments.csv',
+          ['Invoice', 'Date', 'Amount', 'Status'],
+          loadedPayments.map((p) => [`INV-${p.pay_id}`, p.pay_date, p.pay_amt, p.pay_status])
+        );
+      });
+
+      api.payments.list()
+        .then((data) => {
+          loadedPayments = (data && data.payments) || [];
+          renderPayments(loadedPayments);
+        })
+        .catch((err) => {
+          api.showNotice(notice, 'error', err.message || 'Could not load payment history.');
+          countEl.textContent = '0 transactions';
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">Unable to fetch transactions.</td></tr>';
+        });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — Find a developer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="find-developer.html" class="nav-link active">New project</a>
+        <a href="project-description.html" class="nav-link">My projects</a>
+        <a href="viewer.html" class="nav-link">3D viewer</a>
+        <a href="client-payment-history.html" class="nav-link">Payments</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Client workspace</span>
+        <span class="avatar-circle">RS</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="page-title-block">
+      <span class="eyebrow">Client workspace / New project</span>
+      <h1>Find a developer</h1>
+      <p>Compare 3D specialists by discipline, ratings, and typical first-draft time.</p>
+    </div>
+
+    <!-- 4-Step Stepper -->
+    <div class="stepper-4">
+      <a href="find-developer.html" class="step-card active"><span class="step-badge">01</span><span>Developer</span></a>
+      <a href="project-description.html" class="step-card"><span class="step-badge">02</span><span>Project brief</span></a>
+      <a href="share-resources.html" class="step-card"><span class="step-badge">03</span><span>Resources</span></a>
+      <a href="payment.html" class="step-card"><span class="step-badge">04</span><span>Payment</span></a>
+    </div>
+
+    <!-- Filter & Search -->
+    <div class="filter-bar">
+      <div class="pill-row" data-pill-group data-target=".dev-select-card">
+        <button type="button" class="filter-pill active" data-filter="all">All specialties</button>
+        <button type="button" class="filter-pill" data-filter="architectural">Architectural</button>
+        <button type="button" class="filter-pill" data-filter="interior">Interior</button>
+        <button type="button" class="filter-pill" data-filter="product">Product</button>
+        <button type="button" class="filter-pill" data-filter="animation">Animation</button>
+      </div>
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Search by developer name" data-search-target=".dev-select-card" />
+      </div>
+    </div>
+
+    <div id="pageNotice" class="api-notice mt-2"></div>
+
+    <div class="flex-between mt-3 mb-2 text-xs text-muted">
+      <span id="devCountLabel">Loading developers...</span>
+      <span>Sort: <strong style="color:var(--text)">Recommended ▾</strong></span>
+    </div>
+
+    <!-- Developer Cards (loaded from GET /api/developers) -->
+    <div class="grid-3" id="developersGrid">
+      <div class="card"><div class="skeleton-box" style="height:180px"></div></div>
+      <div class="card"><div class="skeleton-box" style="height:180px"></div></div>
+      <div class="card"><div class="skeleton-box" style="height:180px"></div></div>
+    </div>
+
+    <div class="flex-between mt-4">
+      <a href="index.html" class="btn btn-outline">Save for later</a>
+      <a href="project-description.html" class="btn btn-lavender" id="continueBriefBtn">Continue to project brief →</a>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / Client workspace</span>
+      <div class="footer-links">
+        <a href="#">Help center</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </footer>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const api = window.Arc3DApi;
+      const grid = document.getElementById('developersGrid');
+      const countEl = document.getElementById('devCountLabel');
+      const notice = document.getElementById('pageNotice');
+      const continueBtn = document.getElementById('continueBriefBtn');
+      const icons = ['🏠', '📦', '🎞', '🧊', '✨'];
+
+      if (!api.requireAuth()) return;
+
+      let selectedDevId = (api.getDraft() || {}).dev_id || null;
+      let loadedDevs = [];
+
+      function renderDevelopers(devs) {
+        countEl.textContent = `${devs.length} developer${devs.length === 1 ? '' : 's'}`;
+        if (!devs.length) {
+          grid.innerHTML = `<div class="empty-state-box" style="grid-column:1/-1">No developers are registered yet. Ask a developer to create an account to get started.</div>`;
+          return;
+        }
+        if (!selectedDevId || !devs.some((d) => String(d.dev_id) === String(selectedDevId))) {
+          selectedDevId = devs[0].dev_id;
+          api.saveDraft({ dev_id: devs[0].dev_id, developer: devs[0] });
+        }
+
+        grid.innerHTML = devs.map((dev, idx) => {
+          const isSelected = String(dev.dev_id) === String(selectedDevId);
+          const info = dev.dev_info || '3D visualization specialist';
+          const tags = info.toLowerCase();
+          return `
+            <article class="${isSelected ? 'card-lavender' : 'card'} dev-select-card" data-dev-id="${api.escapeHtml(dev.dev_id)}" data-tags="${api.escapeHtml(tags)}">
+              <div class="flex-between">
+                <div style="width:36px;height:36px;border-radius:10px;background:${isSelected ? 'var(--lavender-pill)' : 'var(--surface-pill)'};display:grid;place-items:center">${icons[idx % icons.length]}</div>
+                <span class="badge ${isSelected ? 'badge-lavender-dark' : 'badge-success'} dev-status-badge">${isSelected ? '✓ Selected' : 'Available'}</span>
+              </div>
+              <h3 class="mt-3" style="font-size:21px">${api.escapeHtml(dev.full_name)}</h3>
+              <div class="text-xs ${isSelected ? '' : 'text-muted'} mt-1" style="font-weight:600;${isSelected ? 'color:#4A385C' : ''}">${api.escapeHtml(dev.email)}</div>
+              <p class="text-xs text-muted mt-2">${api.escapeHtml(info)}</p>
+              <div class="flex gap-2 mt-3">
+                <a href="admin/developer-details.html?devId=${encodeURIComponent(dev.dev_id)}" class="btn ${isSelected ? 'btn-plum' : 'btn-outline'} btn-sm dev-prof-btn">View profile ↗</a>
+                <button type="button" class="btn btn-lavender btn-sm" data-select-dev-id="${api.escapeHtml(dev.dev_id)}" style="${isSelected ? 'display:none' : ''}">Select</button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('[data-select-dev-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedDevId = btn.dataset.selectDevId;
+            const found = loadedDevs.find((d) => String(d.dev_id) === String(selectedDevId));
+            api.saveDraft({ dev_id: Number(selectedDevId), developer: found || null });
+            renderDevelopers(loadedDevs);
+          });
+        });
+      }
+
+      async function loadDevelopers() {
+        try {
+          const data = await api.developers.list();
+          loadedDevs = (data && data.developers) || [];
+          renderDevelopers(loadedDevs);
+        } catch (err) {
+          countEl.textContent = '0 developers';
+          api.showNotice(notice, 'error', err.message || 'Could not load developers from the server.');
+          grid.innerHTML = `<div class="empty-state-box" style="grid-column:1/-1">Unable to fetch developers. Check that the backend and MySQL database are running.</div>`;
+        }
+      }
+
+      continueBtn.addEventListener('click', (e) => {
+        if (!selectedDevId && loadedDevs.length === 0) {
+          e.preventDefault();
+          api.showNotice(notice, 'warning', 'Please wait for a developer to be available and select one first.');
+        }
+      });
+
+      loadDevelopers();
+    })();
+  </script>
+</body>
+</html>
