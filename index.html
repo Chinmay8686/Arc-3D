@@ -15,10 +15,9 @@
         <a href="#how-it-works" class="nav-link">How it works</a>
         <a href="#services" class="nav-link">Services</a>
         <a href="#plans" class="nav-link">Plans</a>
-        <a href="viewer.html" class="nav-link">3D viewer</a>
       </nav>
       <div class="nav-right">
-        <a href="signin.html" class="btn btn-lavender btn-sm">Sign in</a>
+        <a href="signin.html" class="btn btn-lavender btn-sm" id="navAuthBtn">Sign in</a>
       </div>
     </div>
   </header>
@@ -31,8 +30,8 @@
         <h1 class="mt-2">Bring your 3D vision to life.</h1>
         <p class="text-muted mt-3" style="max-width:440px;font-size:15px">Find a specialist, share a clear brief, and manage every revision and payment in one place.</p>
         <div class="flex gap-2 mt-4 flex-wrap">
-          <a href="signin.html?role=client&redirect=find-developer.html" class="btn btn-lavender">Find a developer ↗</a>
-          <a href="signin.html?role=developer&redirect=project-requests.html" class="btn btn-outline">Join as a developer</a>
+          <a href="signin.html?role=client&redirect=find-developer.html" class="btn btn-lavender" data-flow-target="client">Find a developer ↗</a>
+          <a href="signin.html?role=developer&redirect=project-requests.html" class="btn btn-outline" data-flow-target="developer">Join as a developer</a>
         </div>
       </div>
 
@@ -123,7 +122,7 @@
           <h2 class="mt-2">Standard</h2>
           <p class="text-sm text-muted mt-1">For projects with a flexible schedule and time to review the work.</p>
           <div class="mt-3">
-            <a href="find-developer.html" class="btn btn-outline btn-sm">Explore standard</a>
+            <a href="signin.html?role=client&redirect=find-developer.html" class="btn btn-outline btn-sm" data-flow-target="client">Explore standard</a>
           </div>
         </div>
         <div class="card-lavender">
@@ -131,7 +130,7 @@
           <h2 class="mt-2">Urgent</h2>
           <p class="text-sm text-muted mt-1">For time-sensitive work. Confirm availability and scope with your developer.</p>
           <div class="mt-3">
-            <a href="find-developer.html" class="btn btn-plum btn-sm">Explore urgent</a>
+            <a href="signin.html?role=client&redirect=find-developer.html" class="btn btn-plum btn-sm" data-flow-target="client">Explore urgent</a>
           </div>
         </div>
       </div>
@@ -166,7 +165,7 @@
           <h3>Ready to start your next 3D project?</h3>
           <p class="text-sm mt-1" style="color:#4A385C">Find a developer and put your project brief in one place.</p>
         </div>
-        <a href="find-developer.html" class="btn btn-plum">Find a developer ↗</a>
+        <a href="signin.html?role=client&redirect=find-developer.html" class="btn btn-plum" data-flow-target="client">Find a developer ↗</a>
       </div>
     </section>
   </main>
@@ -175,7 +174,7 @@
     <div class="container footer-inner">
       <span><strong>ARC3D</strong> / 3D project marketplace</span>
       <div class="footer-links">
-        <a href="admin/clients.html">Admin console</a>
+        <a href="signin.html?redirect=admin/clients.html">Admin console</a>
         <a href="#">Privacy</a>
         <a href="#">Terms</a>
         <a href="#">Help center</a>
@@ -183,5 +182,49 @@
     </div>
   </footer>
   <script src="js/app.js"></script>
+  <script type="module">
+    import { API_BASE, storeUser, clearArc3DSessionStorage } from "./js/api.js";
+
+    (async function syncLandingAuth() {
+      const navBtn = document.getElementById("navAuthBtn");
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/me`, { credentials: "include" });
+        if (!res.ok) {
+          clearArc3DSessionStorage();
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        const user = data && data.user;
+        if (!user) return;
+        storeUser(user);
+
+        const homeDest =
+          user.role === "admin"
+            ? "admin/clients.html"
+            : user.role === "developer"
+            ? "project-requests.html"
+            : "find-developer.html";
+
+        if (navBtn) {
+          navBtn.href = homeDest;
+          navBtn.textContent = `${user.full_name ? user.full_name.split(" ")[0] : "Open"} · Workspace`;
+        }
+
+        document.querySelectorAll("[data-flow-target]").forEach((link) => {
+          const targetRole = link.getAttribute("data-flow-target");
+          if (user.role === "admin") {
+            link.href = targetRole === "developer" ? "project-requests.html" : "find-developer.html";
+          } else if (user.role === targetRole) {
+            link.href = targetRole === "developer" ? "project-requests.html" : "find-developer.html";
+          } else {
+            // Signed in as opposite role: keep routing via signin.html so user sees role switch notice cleanly
+            link.href = `signin.html?role=${targetRole}&redirect=${targetRole === "developer" ? "project-requests.html" : "find-developer.html"}`;
+          }
+        });
+      } catch (_) {
+        // Backend offline: default links already point to signin.html
+      }
+    })();
+  </script>
 </body>
 </html>
