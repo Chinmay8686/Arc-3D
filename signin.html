@@ -8,12 +8,12 @@
   <style>
     /* Scoped validation & toggle helpers without altering css/style.css */
     .input.input-error {
-      border-color: #e11d48 !important;
-      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12);
+      border-color: #fb7185 !important;
+      box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.16);
     }
     .field-error {
       display: none;
-      color: #e11d48;
+      color: #fda4af;
       font-size: 12px;
       margin-top: 5px;
       font-weight: 500;
@@ -31,15 +31,15 @@
     }
     .alert-banner.error {
       display: block;
-      background: rgba(225, 29, 72, 0.1);
-      border: 1px solid rgba(225, 29, 72, 0.3);
-      color: #be123c;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(251, 113, 133, 0.42);
+      color: #fecdd3;
     }
     .alert-banner.success {
       display: block;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      color: #047857;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      color: #a7f3d0;
     }
     .pw-toggle {
       position: absolute;
@@ -136,8 +136,11 @@
 
           <button type="submit" class="btn btn-lavender btn-block" id="signInBtn">Sign in as Client →</button>
 
+          <p class="text-xs text-muted mt-2" id="capsWarning" style="display:none;text-align:center;color:#f59e0b">
+            Caps Lock is on.
+          </p>
           <p class="text-xs text-muted mt-2" style="text-align:center">
-            Sign in with your Arc3D account credentials or switch to <strong>Create Account</strong>.
+            Use your registered Arc3D credentials or switch to <strong>Create Account</strong>.
           </p>
         </form>
 
@@ -244,14 +247,13 @@
             <div class="field-error" id="regTermsError"></div>
           </div>
 
-          <button type="submit" class="btn btn-lavender btn-block">Create Arc3D Account →</button>
+          <button type="submit" class="btn btn-lavender btn-block" id="createAccountBtn">Create Arc3D Account →</button>
         </form>
 
         <hr class="divider mt-4" />
         <div class="flex-between text-xs text-muted">
           <span id="footerPrompt">New to Arc3D?</span>
           <div class="flex gap-3">
-            <a href="admin/clients.html" class="text-accent">Admin workspace</a>
             <a href="#" id="switchAuthLink" style="color:var(--text);font-weight:600">Create an account ↗</a>
           </div>
         </div>
@@ -270,27 +272,103 @@
     </div>
   </footer>
 
-  <script src="js/api.js"></script>
   <script src="js/app.js"></script>
   <script>
     (function () {
-      const api = window.Arc3DApi;
+      // Redirect file:// or localhost:<non-5000> to Flask's 127.0.0.1:5000 origin so session cookies persist across pages
+      if (window.location.protocol === 'file:' || (window.location.hostname === 'localhost' && window.location.port !== '5000')) {
+        window.location.replace(`http://127.0.0.1:5000/signin.html${window.location.search}${window.location.hash}`);
+        return;
+      }
 
-      // Read intent passed from index.html or auth redirect
+      const isSameFlaskOrigin = window.location.port === '5000' && (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost');
+      const API_BASE = isSameFlaskOrigin ? '' : 'http://127.0.0.1:5000';
+      const SESSION_UI_KEY = 'arc3d_current_user';
+
       const urlParams = new URLSearchParams(window.location.search);
       const initialRole = urlParams.get('role') === 'developer' ? 'developer' : 'client';
-      const customRedirect = urlParams.get('redirect') || urlParams.get('next');
-      const reason = urlParams.get('reason');
+      const customRedirect = urlParams.get('redirect');
+      const REMEMBER_EMAIL_KEY = 'arc3d_remembered_email';
+
+      const CLIENT_PAGES = new Set([
+        'find-developer.html',
+        'project-description.html',
+        'share-resources.html',
+        'payment.html',
+        'client-payment-history.html',
+        'client/my-project.html',
+        'client/viewer.html'
+      ]);
+      const DEVELOPER_PAGES = new Set([
+        'project-requests.html',
+        'developer-project-description.html',
+        'upload-project.html',
+        'developer-payment-history.html',
+        'developer/my-project.html',
+        'developer/viewer.html'
+      ]);
+      const ADMIN_PAGES = new Set([
+        'admin/clients.html',
+        'admin/client-details.html',
+        'admin/developers.html',
+        'admin/developer-details.html',
+        'admin/projects.html'
+      ]);
+
+      function sanitizeRedirect(raw) {
+        if (!raw) return null;
+        const clean = String(raw).trim().replace(/\\/g, '/').replace(/^\/+/, '');
+        if (/^(https?:|javascript:|data:|\/\/)/i.test(clean) || clean.includes('..')) return null;
+        const [basePath, query = ''] = clean.split('?');
+        return { basePath, full: query ? `${basePath}?${query}` : basePath };
+      }
 
       function getDestination(role) {
-        if (customRedirect && /^[a-z0-9._\-/?=&]+$/i.test(customRedirect) && !customRedirect.startsWith('//')) {
-          return customRedirect;
+        const parsed = sanitizeRedirect(customRedirect);
+        if (parsed) {
+          if (role === 'admin' && (ADMIN_PAGES.has(parsed.basePath) || CLIENT_PAGES.has(parsed.basePath) || DEVELOPER_PAGES.has(parsed.basePath))) {
+            return parsed.full;
+          }
+          if (role === 'client' && CLIENT_PAGES.has(parsed.basePath)) return parsed.full;
+          if (role === 'developer' && DEVELOPER_PAGES.has(parsed.basePath)) return parsed.full;
         }
-        if (role === 'admin') return 'admin/projects.html';
+        if (role === 'admin') return 'admin/clients.html';
         return role === 'developer' ? 'project-requests.html' : 'find-developer.html';
       }
 
-      // DOM elements
+      async function apiPostJson(path, bodyObj) {
+        const bases = [API_BASE];
+        if (API_BASE === 'http://localhost:5000') bases.push('http://127.0.0.1:5000');
+        let lastErr = null;
+        for (const base of bases) {
+          try {
+            const res = await fetch(`${base}${path}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify(bodyObj)
+            });
+            const data = await res.json().catch(() => ({}));
+            return { res, data };
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr || new Error('Backend unreachable');
+      }
+
+      function persistUser(user) {
+        const serialized = JSON.stringify({
+          id: user.id,
+          full_name: user.full_name,
+          name: user.full_name,
+          email: user.email,
+          role: user.role
+        });
+        sessionStorage.setItem(SESSION_UI_KEY, serialized);
+        sessionStorage.setItem('arc3d_user', serialized);
+      }
+
       const tabs = document.querySelectorAll('[data-auth-tab]');
       const signInForm = document.getElementById('signInForm');
       const createAccountForm = document.getElementById('createAccountForm');
@@ -304,7 +382,6 @@
       const regRole = document.getElementById('regRole');
       const clientExtraFields = document.getElementById('clientExtraFields');
       const devExtraFields = document.getElementById('devExtraFields');
-      const createSubmitBtn = createAccountForm.querySelector('button[type="submit"]');
 
       let activeMode = initialRole;
 
@@ -348,10 +425,7 @@
       function switchTab(mode) {
         activeMode = mode;
         clearAllErrors();
-
-        tabs.forEach(btn => {
-          btn.classList.toggle('active', btn.dataset.authTab === mode);
-        });
+        tabs.forEach(btn => btn.classList.toggle('active', btn.dataset.authTab === mode));
 
         if (mode === 'create') {
           signInForm.style.display = 'none';
@@ -370,31 +444,19 @@
           authSubtext.textContent = mode === 'developer'
             ? 'Sign in to manage 3D project requests and deliveries.'
             : 'Sign in to find a developer and start your 3D brief.';
-          signInBtn.textContent = mode === 'developer'
-            ? 'Sign in as Developer →'
-            : 'Sign in as Client →';
+          signInBtn.textContent = mode === 'developer' ? 'Sign in as Developer →' : 'Sign in as Client →';
           footerPrompt.textContent = 'New to Arc3D?';
           switchAuthLink.textContent = 'Create an account ↗';
         }
       }
 
       switchTab(initialRole);
-      if (reason === 'session_expired') {
-        showBanner('error', 'Your session expired or you need to sign in to continue.');
-      }
-
-      tabs.forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.authTab));
-      });
-
+      tabs.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.authTab)));
       switchAuthLink.addEventListener('click', (e) => {
         e.preventDefault();
         switchTab(activeMode === 'create' ? initialRole : 'create');
       });
-
-      regRole.addEventListener('change', () => {
-        syncCreateRoleFields(regRole.value);
-      });
+      regRole.addEventListener('change', () => syncCreateRoleFields(regRole.value));
 
       document.querySelectorAll('[data-toggle-pw]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -407,173 +469,231 @@
       });
 
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+      const rememberCheckbox = document.getElementById('rememberMe');
+      const emailInput = document.getElementById('email');
+      const passwordInput = document.getElementById('password');
+      const capsWarning = document.getElementById('capsWarning');
 
-      // 1. SIGN IN via POST /api/auth/login
+      // Restore remembered email if previously checked
+      const savedEmail = localStorage.getItem(REMEMBER_EMAIL_KEY);
+      if (savedEmail && emailInput) {
+        emailInput.value = savedEmail;
+        if (rememberCheckbox) rememberCheckbox.checked = true;
+      }
+
+      // Live error clearing on input/change
+      document.querySelectorAll('#signInForm input, #createAccountForm input, #createAccountForm select').forEach(el => {
+        const evt = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
+        el.addEventListener(evt, () => {
+          el.classList.remove('input-error');
+          const errEl = document.getElementById(el.id + 'Error');
+          if (errEl) {
+            errEl.textContent = '';
+            errEl.classList.remove('visible');
+          }
+        });
+      });
+
+      // CapsLock indicator on password inputs
+      [passwordInput, document.getElementById('regPassword'), document.getElementById('regConfirmPassword')].forEach(pw => {
+        if (!pw || !capsWarning) return;
+        const checkCaps = (ev) => {
+          if (typeof ev.getModifierState === 'function') {
+            capsWarning.style.display = ev.getModifierState('CapsLock') ? 'block' : 'none';
+          }
+        };
+        pw.addEventListener('keyup', checkCaps);
+        pw.addEventListener('keydown', checkCaps);
+        pw.addEventListener('blur', () => { capsWarning.style.display = 'none'; });
+      });
+
+      // If user already has an active Flask session, offer instant flow continuation
+      (async function checkExistingSession() {
+        try {
+          const res = await fetch(`${API_BASE}/api/auth/me`, { credentials: 'include' });
+          if (!res.ok) return;
+          const data = await res.json().catch(() => ({}));
+          if (!data || !data.user) return;
+          persistUser(data.user);
+          const dest = getDestination(data.user.role);
+          const parsedRedirect = sanitizeRedirect(customRedirect);
+          if (parsedRedirect && data.user.role !== 'admin') {
+            const roleMismatch =
+              (data.user.role === 'client' && DEVELOPER_PAGES.has(parsedRedirect.basePath)) ||
+              (data.user.role === 'developer' && CLIENT_PAGES.has(parsedRedirect.basePath));
+            if (roleMismatch) {
+              showBanner('error', `You are currently signed in as ${data.user.full_name} (${data.user.role}). Sign in below with the required role or sign out first.`);
+              return;
+            }
+          }
+          authBanner.className = 'alert-banner mt-3 success';
+          authBanner.textContent = `Already signed in as ${data.user.full_name} (${data.user.role}). `;
+          const contLink = document.createElement('a');
+          contLink.href = dest;
+          contLink.style.cssText = 'text-decoration:underline;font-weight:700;margin-left:6px';
+          contLink.textContent = 'Continue →';
+          authBanner.appendChild(contLink);
+        } catch (_) {
+          // Backend unreachable; normal sign-in form remains ready
+        }
+      })();
+
+      // 1. REAL FLASK SIGN IN
       signInForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         clearAllErrors();
 
-        const emailVal = document.getElementById('email').value.trim().toLowerCase();
-        const passwordVal = document.getElementById('password').value;
+        const emailVal = emailInput.value.trim().toLowerCase();
+        const passwordVal = passwordInput.value;
         let isValid = true;
 
-        if (!emailVal) {
-          setFieldError('email', 'emailError', 'Email address is required.');
-          isValid = false;
-        } else if (!emailRegex.test(emailVal)) {
-          setFieldError('email', 'emailError', 'Please enter a valid email address (e.g. name@domain.com).');
+        if (!emailVal || emailVal.length > 120 || !emailRegex.test(emailVal)) {
+          setFieldError('email', 'emailError', 'Please enter a valid email address.');
           isValid = false;
         }
-
-        if (!passwordVal) {
+        if (!passwordVal || !passwordVal.trim()) {
           setFieldError('password', 'passwordError', 'Password is required.');
           isValid = false;
-        } else if (passwordVal.length < 6) {
-          setFieldError('password', 'passwordError', 'Password must be at least 6 characters long.');
-          isValid = false;
         }
-
         if (!isValid) return;
 
-        const originalText = signInBtn.textContent;
-        signInBtn.disabled = true;
-        signInBtn.textContent = 'Signing in...';
+        if (rememberCheckbox && rememberCheckbox.checked) {
+          localStorage.setItem(REMEMBER_EMAIL_KEY, emailVal);
+        } else {
+          localStorage.removeItem(REMEMBER_EMAIL_KEY);
+        }
 
+        signInBtn.disabled = true;
         try {
-          const result = await api.auth.login(emailVal, passwordVal);
-          const user = result.user;
-          showBanner('success', `Welcome back, ${user.full_name}! Redirecting...`);
-          setTimeout(() => {
-            window.location.href = getDestination(user.role);
-          }, 350);
-        } catch (err) {
-          showBanner('error', err.message || 'Sign in failed. Please check your credentials.');
-          if (err.status === 401) {
-            setFieldError('password', 'passwordError', 'Invalid email or password.');
+          const { res, data } = await apiPostJson('/api/auth/login', {
+            email: emailVal,
+            password: passwordVal
+          });
+
+          if (!res.ok || !data.user) {
+            showBanner('error', data.message || 'Sign in failed.');
+            return;
           }
+
+          if (data.user.role !== 'admin' && data.user.role !== activeMode) {
+            const correctTab = data.user.role === 'developer' ? 'Developer' : 'Client';
+            showBanner('error', `This account is registered as a ${correctTab}. Switched to the "${correctTab}" tab — click Sign in again.`);
+            switchTab(data.user.role);
+            emailInput.value = emailVal;
+            passwordInput.value = passwordVal;
+            return;
+          }
+
+          persistUser(data.user);
+
+          showBanner('success', `Welcome back, ${data.user.full_name}! Redirecting...`);
+          setTimeout(() => {
+            window.location.href = getDestination(data.user.role);
+          }, 450);
+        } catch (err) {
+          showBanner('error', 'Cannot reach the Flask backend at http://127.0.0.1:5000. Confirm backend/app.py is running.');
         } finally {
           signInBtn.disabled = false;
-          signInBtn.textContent = originalText;
         }
       });
 
-      // 2. CREATE ACCOUNT via POST /api/auth/register (then auto-login for JWT)
+      // 2. REAL FLASK REGISTER
       createAccountForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         clearAllErrors();
 
         const role = regRole.value;
         const name = document.getElementById('regName').value.trim();
-        const phone = document.getElementById('regPhone').value.trim();
+        const phone = document.getElementById('regPhone').value.trim().replace(/[\s\-+()]/g, '');
         const email = document.getElementById('regEmail').value.trim().toLowerCase();
         const password = document.getElementById('regPassword').value;
         const confirmPassword = document.getElementById('regConfirmPassword').value;
         const termsAccepted = document.getElementById('regTerms').checked;
 
         let isValid = true;
-
-        if (name.length < 2) {
-          setFieldError('regName', 'regNameError', 'Please enter your full name.');
+        if (name.length < 2 || name.length > 80 || !/[A-Za-z]/.test(name)) {
+          setFieldError('regName', 'regNameError', 'Please enter your full name (2–80 characters, letters required).');
           isValid = false;
         }
-
-        const cleanPhone = phone.replace(/[\s\-+]/g, '');
-        if (!/^\d{10,13}$/.test(cleanPhone)) {
-          setFieldError('regPhone', 'regPhoneError', 'Enter a valid 10-digit phone number.');
+        if (!/^\d{10,13}$/.test(phone) || /^0+$/.test(phone)) {
+          setFieldError('regPhone', 'regPhoneError', 'Enter a valid 10–13 digit phone number.');
           isValid = false;
         }
-
-        if (!emailRegex.test(email)) {
+        if (!email || email.length > 120 || !emailRegex.test(email)) {
           setFieldError('regEmail', 'regEmailError', 'Enter a valid email address.');
           isValid = false;
         }
-
-        let devInfo = '';
-        if (role === 'developer') {
-          const specialty = document.getElementById('regSpecialty').value;
-          const turnaround = document.getElementById('regTurnaround').value.trim();
-          const software = document.getElementById('regSoftware').value.trim();
-          const portfolio = document.getElementById('regPortfolio').value.trim();
-
-          if (!turnaround || Number(turnaround) < 6) {
-            setFieldError('regTurnaround', 'regTurnaroundError', 'Enter valid hours (min 6 hrs).');
-            isValid = false;
-          }
-          if (!software) {
-            setFieldError('regSoftware', 'regSoftwareError', 'List your primary 3D software.');
-            isValid = false;
-          }
-          if (!portfolio || !/^https?:\/\/.+/.test(portfolio)) {
-            setFieldError('regPortfolio', 'regPortfolioError', 'Enter a valid URL starting with https://');
-            isValid = false;
-          }
-          devInfo = [specialty, software, turnaround ? `${turnaround} hrs` : '', portfolio]
-            .filter(Boolean)
-            .join(' · ')
-            .slice(0, 150);
-        }
-
-        if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-          setFieldError('regPassword', 'regPasswordError', 'Use at least 8 characters with 1 letter and 1 number.');
+        if (password.length < 8 || password.length > 64 || !/[A-Za-z]/.test(password) || !/\d/.test(password) || /\s/.test(password)) {
+          setFieldError('regPassword', 'regPasswordError', 'Use 8–64 chars with 1 letter, 1 number, and no spaces.');
           isValid = false;
         }
-
         if (password !== confirmPassword) {
           setFieldError('regConfirmPassword', 'regConfirmPasswordError', 'Passwords do not match.');
           isValid = false;
         }
-
-        const termsErr = document.getElementById('regTermsError');
         if (!termsAccepted) {
-          termsErr.textContent = 'You must agree to the terms to create an account.';
-          termsErr.classList.add('visible');
+          setFieldError('regTerms', 'regTermsError', 'You must agree to the terms.');
           isValid = false;
-        } else {
-          termsErr.textContent = '';
-          termsErr.classList.remove('visible');
         }
 
+        const payload = { full_name: name, email, password, role, phone };
+        if (role === 'developer') {
+          const turnaroundRaw = document.getElementById('regTurnaround').value.trim();
+          const turnaround = Number(turnaroundRaw);
+          const software = document.getElementById('regSoftware').value.trim();
+          const portfolio = document.getElementById('regPortfolio').value.trim();
+
+          if (!turnaroundRaw || !Number.isInteger(turnaround) || turnaround < 6 || turnaround > 720) {
+            setFieldError('regTurnaround', 'regTurnaroundError', 'Enter turnaround between 6 and 720 hours.');
+            isValid = false;
+          }
+          if (software.length < 2) {
+            setFieldError('regSoftware', 'regSoftwareError', 'List at least one 3D tool (e.g. Blender).');
+            isValid = false;
+          }
+          let validPortfolio = false;
+          try {
+            const u = new URL(portfolio);
+            validPortfolio = u.protocol === 'http:' || u.protocol === 'https:';
+          } catch (_) {}
+          if (!validPortfolio) {
+            setFieldError('regPortfolio', 'regPortfolioError', 'Enter a valid portfolio URL starting with http:// or https://.');
+            isValid = false;
+          }
+
+          payload.specialization = document.getElementById('regSpecialty').value;
+          payload.skills = software;
+          payload.portfolio_url = portfolio;
+          payload.turnaround_hours = turnaround;
+        }
         if (!isValid) return;
 
-        const originalText = createSubmitBtn.textContent;
-        createSubmitBtn.disabled = true;
-        createSubmitBtn.textContent = 'Creating account...';
-
+        const createBtn = document.getElementById('createAccountBtn');
+        if (createBtn) createBtn.disabled = true;
         try {
-          await api.auth.register({
-            full_name: name,
-            email,
-            password,
-            role,
-            dev_info: devInfo,
-          });
+          const { res, data } = await apiPostJson('/api/auth/register', payload);
 
-          // Backend register does not issue a JWT, so log in automatically
-          try {
-            const loginRes = await api.auth.login(email, password);
-            showBanner('success', `Account created for ${loginRes.user.full_name}! Redirecting...`);
-            setTimeout(() => {
-              window.location.href = getDestination(loginRes.user.role);
-            }, 400);
-          } catch (_) {
-            showBanner('success', 'Account created! Please sign in with your new credentials.');
-            switchTab(role);
-            document.getElementById('email').value = email;
+          if (!res.ok || !data.user) {
+            showBanner('error', data.message || 'Could not create account.');
+            return;
           }
+
+          persistUser(data.user);
+
+          showBanner('success', `Account created for ${data.user.full_name}! Redirecting...`);
+          setTimeout(() => {
+            window.location.href = getDestination(data.user.role);
+          }, 500);
         } catch (err) {
-          if (err.status === 409) {
-            setFieldError('regEmail', 'regEmailError', err.message || 'Email already registered.');
-          }
-          showBanner('error', err.message || 'Could not create account. Please try again.');
+          showBanner('error', 'Cannot reach the Flask backend at http://127.0.0.1:5000. Confirm backend/app.py is running.');
         } finally {
-          createSubmitBtn.disabled = false;
-          createSubmitBtn.textContent = originalText;
+          if (createBtn) createBtn.disabled = false;
         }
       });
 
       document.getElementById('forgotPwLink').addEventListener('click', (e) => {
         e.preventDefault();
-        showBanner('success', 'Password reset is managed by your workspace admin. Contact support if locked out.');
+        showBanner('success', 'Register a new account via Create Account or sign in with your MySQL user.');
       });
     })();
   </script>
