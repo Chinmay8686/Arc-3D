@@ -141,7 +141,16 @@
         return;
       }
 
-      grid.innerHTML = filtered.map((p) => `
+      grid.innerHTML = filtered.map((p) => {
+        const ck = p.developer_checklist || {};
+        const ratingBadge = p.client_rating
+          ? `<div class="mt-2" style="padding:10px;border-radius:10px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.28)">
+               <div class="flex-between"><span class="badge badge-warning">★ ${p.client_rating} / 5 Client Rating</span></div>
+               ${p.client_review ? `<p class="text-xs text-muted mt-1">"${escapeHtml(p.client_review)}"</p>` : ""}
+             </div>`
+          : `<div class="text-xs text-dim mt-2">No client rating yet</div>`;
+
+        return `
         <article class="card flex" style="flex-direction:column;justify-content:space-between;gap:14px">
           <div>
             <div class="flex-between">
@@ -165,6 +174,23 @@
               <span class="text-muted text-xs">3D Model</span>
               <strong class="text-xs">${p.has_3d_model ? escapeHtml(p.latest_model_filename || "Uploaded") : "Not uploaded"}</strong>
             </div>
+
+            <div class="checklist-box mt-2">
+              <div class="text-xs" style="font-weight:600;color:var(--text)">Developer checklist (visible to client)</div>
+              <label class="check-item ${ck.model_exported ? "checked" : ""}">
+                <input type="checkbox" data-dev-check="${p.id}" data-key="model_exported" ${ck.model_exported ? "checked" : ""} />
+                <span>3D model exported</span>
+              </label>
+              <label class="check-item ${ck.renders_verified ? "checked" : ""}">
+                <input type="checkbox" data-dev-check="${p.id}" data-key="renders_verified" ${ck.renders_verified ? "checked" : ""} />
+                <span>Renders &amp; textures verified</span>
+              </label>
+              <label class="check-item ${ck.ready_for_review ? "checked" : ""}">
+                <input type="checkbox" data-dev-check="${p.id}" data-key="ready_for_review" ${ck.ready_for_review ? "checked" : ""} />
+                <span>Ready for client review</span>
+              </label>
+            </div>
+            ${ratingBadge}
           </div>
 
           <div class="flex gap-2 flex-wrap">
@@ -173,7 +199,23 @@
             ${p.status !== "completed" ? `<button type="button" class="btn btn-surface btn-sm" data-complete-id="${p.id}">Mark complete</button>` : ""}
           </div>
         </article>
-      `).join("");
+      `;
+      }).join("");
+
+      grid.querySelectorAll("[data-dev-check]").forEach((cb) => {
+        cb.addEventListener("change", async () => {
+          const pid = cb.dataset.devCheck;
+          const key = cb.dataset.key;
+          const res = await apiFetch(`/api/developer/projects/${encodeURIComponent(pid)}/checklist`, {
+            method: "PATCH",
+            body: JSON.stringify({ [key]: cb.checked }),
+          });
+          if (res.ok && res.data.project) {
+            projects = projects.map((item) => (item.id === Number(pid) ? res.data.project : item));
+            render();
+          }
+        });
+      });
 
       grid.querySelectorAll("[data-complete-id]").forEach((btn) => {
         btn.addEventListener("click", async () => {

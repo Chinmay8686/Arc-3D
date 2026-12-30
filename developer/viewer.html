@@ -106,6 +106,22 @@
         </div>
 
         <div class="card">
+          <h4>Developer Checklist</h4>
+          <p class="text-xs text-muted mt-1">Checked items are visible on the client's project &amp; viewer page.</p>
+          <div class="checklist-box mt-2" id="devChecklistBox">
+            <label class="check-item"><input type="checkbox" data-v-check="model_exported" /><span>3D model exported</span></label>
+            <label class="check-item"><input type="checkbox" data-v-check="renders_verified" /><span>Renders &amp; textures verified</span></label>
+            <label class="check-item"><input type="checkbox" data-v-check="ready_for_review" /><span>Ready for client review</span></label>
+          </div>
+          <div class="text-xs text-muted mt-2" id="devChecklistStatus"></div>
+        </div>
+
+        <div class="card" id="devClientRatingCard">
+          <h4>Client Rating &amp; Review</h4>
+          <p class="text-xs text-muted mt-1" id="devRatingDisplay">No rating submitted by client yet.</p>
+        </div>
+
+        <div class="card">
           <h4>Uploaded models for project</h4>
           <div class="flex mt-3" style="flex-direction:column;gap:8px" id="uploadedModelsList">
             <p class="text-xs text-dim">Select a project to view uploaded versions.</p>
@@ -226,6 +242,17 @@
       if (proj) {
         viewerEyebrow.textContent = `Developer workspace / ARC-${proj.id} / 3D Viewer`;
         projectClientHint.textContent = `Client: ${proj.client_name || `Client #${proj.client_id}`} · Status: ${proj.status}`;
+        const ck = proj.developer_checklist || {};
+        document.querySelectorAll("[data-v-check]").forEach((cb) => {
+          cb.checked = Boolean(ck[cb.dataset.vCheck]);
+          cb.closest(".check-item")?.classList.toggle("checked", cb.checked);
+        });
+        const ratingEl = document.getElementById("devRatingDisplay");
+        if (ratingEl) {
+          ratingEl.innerHTML = proj.client_rating
+            ? `<span class="badge badge-warning">★ ${proj.client_rating} / 5</span>${proj.client_review ? `<div class="mt-2">"${escapeHtml(proj.client_review)}"</div>` : ""}`
+            : "No rating submitted by client yet.";
+        }
       } else {
         projectClientHint.textContent = "";
       }
@@ -357,6 +384,23 @@
         loadProjectFiles(projectSelect.value);
       });
     }
+
+    document.querySelectorAll("[data-v-check]").forEach((cb) => {
+      cb.addEventListener("change", async () => {
+        const pid = projectSelect.value;
+        if (!pid) return;
+        const statusEl = document.getElementById("devChecklistStatus");
+        const res = await apiFetch(`/api/developer/projects/${encodeURIComponent(pid)}/checklist`, {
+          method: "PATCH",
+          body: JSON.stringify({ [cb.dataset.vCheck]: cb.checked }),
+        });
+        if (res.ok && res.data.project) {
+          assignedProjects = assignedProjects.map((p) => (p.id === Number(pid) ? res.data.project : p));
+          cb.closest(".check-item")?.classList.toggle("checked", cb.checked);
+          if (statusEl) statusEl.textContent = "Checklist saved & synced to client view.";
+        }
+      });
+    });
 
     init();
   </script>
