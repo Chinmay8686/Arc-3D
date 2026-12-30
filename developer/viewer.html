@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — Developer 3D Upload &amp; Viewer</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="../index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="../project-requests.html" class="nav-link">Project requests</a>
+        <a href="my-project.html" class="nav-link active">My projects</a>
+        <a href="../developer-payment-history.html" class="nav-link">Earnings</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Developer workspace</span>
+        <span class="avatar-circle" id="userAvatar">D</span>
+        <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="flex-between flex-wrap page-title-block">
+      <div>
+        <span class="eyebrow" id="viewerEyebrow">Developer workspace / 3D delivery</span>
+        <h1>Upload &amp; Preview 3D Model</h1>
+        <p>Select an assigned client project, preview your 3D model in Three.js, and upload it directly to the client's viewer.</p>
+      </div>
+      <a href="my-project.html" class="btn btn-outline btn-sm">← Back to My projects</a>
+    </div>
+
+    <div class="split-main">
+      <!-- Three.js Preview -->
+      <section class="card">
+        <div class="flex-between flex-wrap mb-2">
+          <div>
+            <h3>Three.js 3D Preview</h3>
+            <div class="text-xs text-muted mt-1" id="viewerMeta">Select a client project or pick a local 3D file</div>
+          </div>
+          <span class="badge badge-purple" id="modelFormatBadge">GLB / GLTF / OBJ</span>
+        </div>
+
+        <div class="viewer-canvas-wrap" id="viewerCanvasWrap">
+          <div class="viewer-overlay" id="viewerOverlay">
+            <h4 id="overlayTitle">Select a project</h4>
+            <p class="text-xs text-muted mt-2" id="overlayMessage" style="max-width:360px">Choose an assigned client project on the right to preview or upload a 3D model.</p>
+          </div>
+        </div>
+
+        <div class="viewer-toolbar">
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-surface btn-sm" id="resetCamBtn">Reset camera</button>
+            <button type="button" class="btn btn-surface btn-sm" id="wireframeBtn">Wireframe: Off</button>
+            <button type="button" class="btn btn-surface btn-sm" id="autoRotateBtn">Auto-rotate: Off</button>
+            <button type="button" class="btn btn-surface btn-sm" id="gridBtn">Grid: On</button>
+          </div>
+          <span class="text-xs text-dim">Drag to orbit · Scroll to zoom · Right-drag to pan</span>
+        </div>
+      </section>
+
+      <!-- Upload & Project Selector -->
+      <aside class="flex" style="flex-direction:column;gap:16px">
+        <div class="card">
+          <h3>Deliver 3D Model</h3>
+          <div class="mt-3">
+            <label class="field-label" for="projectSelect">Client project *</label>
+            <select class="input" id="projectSelect">
+              <option value="">Loading assigned projects...</option>
+            </select>
+            <div class="text-xs text-muted mt-1" id="projectClientHint"></div>
+          </div>
+
+          <div class="dropzone mt-3" id="modelDropzone">
+            <div style="font-size:20px;color:var(--text-muted)">🧊</div>
+            <h4 class="mt-2">Drop 3D model here or browse</h4>
+            <p class="text-xs text-dim mt-1">Recommended: .glb or .gltf (also .obj) · Max 250 MB</p>
+            <button type="button" class="btn btn-surface btn-sm mt-3" id="browseModelBtn">Choose 3D file</button>
+            <input type="file" id="modelFileInput" accept=".glb,.gltf,.obj" style="display:none" />
+          </div>
+
+          <div class="file-row mt-3" id="selectedFileRow" style="display:none">
+            <div>
+              <strong class="text-xs" id="selectedFileName">model.glb</strong>
+              <div class="text-xs text-dim" id="selectedFileSize">0 MB</div>
+            </div>
+            <span class="badge badge-info">Ready</span>
+          </div>
+
+          <p class="text-xs text-muted mt-2" id="uploadStatus"></p>
+
+          <button type="button" class="btn btn-lavender btn-block mt-3" id="uploadModelBtn" disabled>
+            Upload 3D Model to Project →
+          </button>
+        </div>
+
+        <div class="card">
+          <h4>Developer Checklist</h4>
+          <p class="text-xs text-muted mt-1">Checked items are visible on the client's project &amp; viewer page.</p>
+          <div class="checklist-box mt-2" id="devChecklistBox">
+            <label class="check-item"><input type="checkbox" data-v-check="model_exported" /><span>3D model exported</span></label>
+            <label class="check-item"><input type="checkbox" data-v-check="renders_verified" /><span>Renders &amp; textures verified</span></label>
+            <label class="check-item"><input type="checkbox" data-v-check="ready_for_review" /><span>Ready for client review</span></label>
+          </div>
+          <div class="text-xs text-muted mt-2" id="devChecklistStatus"></div>
+        </div>
+
+        <div class="card" id="devClientRatingCard">
+          <h4>Client Rating &amp; Review</h4>
+          <p class="text-xs text-muted mt-1" id="devRatingDisplay">No rating submitted by client yet.</p>
+        </div>
+
+        <div class="card">
+          <h4>Uploaded models for project</h4>
+          <div class="flex mt-3" style="flex-direction:column;gap:8px" id="uploadedModelsList">
+            <p class="text-xs text-dim">Select a project to view uploaded versions.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / Developer workspace</span>
+      <div class="footer-links">
+        <a href="#">Help center</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/app.js"></script>
+  <script type="module">
+    import { API_BASE, apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
+    import { createArc3DViewer } from "../js/viewer3d.js";
+
+    const ALLOWED_EXTS = new Set(["glb", "gltf", "obj"]);
+    const MAX_BYTES = 250 * 1024 * 1024;
+
+    const params = new URLSearchParams(window.location.search);
+    const initialProjectId = params.get("project_id") || "";
+
+    const projectSelect = document.getElementById("projectSelect");
+    const projectClientHint = document.getElementById("projectClientHint");
+    const dropzone = document.getElementById("modelDropzone");
+    const browseBtn = document.getElementById("browseModelBtn");
+    const fileInput = document.getElementById("modelFileInput");
+    const selectedFileRow = document.getElementById("selectedFileRow");
+    const selectedFileName = document.getElementById("selectedFileName");
+    const selectedFileSize = document.getElementById("selectedFileSize");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const uploadBtn = document.getElementById("uploadModelBtn");
+    const uploadedModelsList = document.getElementById("uploadedModelsList");
+    const modelFormatBadge = document.getElementById("modelFormatBadge");
+    const viewerEyebrow = document.getElementById("viewerEyebrow");
+
+    const viewer = createArc3DViewer({
+      container: document.getElementById("viewerCanvasWrap"),
+      overlayEl: document.getElementById("viewerOverlay"),
+      overlayTitleEl: document.getElementById("overlayTitle"),
+      overlayMsgEl: document.getElementById("overlayMessage"),
+      metaEl: document.getElementById("viewerMeta"),
+    });
+
+    let assignedProjects = [];
+    let pendingFile = null;
+    let wireframe = false;
+    let autoRotate = false;
+    let gridOn = true;
+
+    document.getElementById("resetCamBtn").addEventListener("click", () => viewer.resetCamera());
+    document.getElementById("wireframeBtn").addEventListener("click", (e) => {
+      wireframe = !wireframe;
+      viewer.setWireframe(wireframe);
+      e.currentTarget.textContent = `Wireframe: ${wireframe ? "On" : "Off"}`;
+    });
+    document.getElementById("autoRotateBtn").addEventListener("click", (e) => {
+      autoRotate = !autoRotate;
+      viewer.setAutoRotate(autoRotate);
+      e.currentTarget.textContent = `Auto-rotate: ${autoRotate ? "On" : "Off"}`;
+    });
+    document.getElementById("gridBtn").addEventListener("click", (e) => {
+      gridOn = !gridOn;
+      viewer.setGridVisible(gridOn);
+      e.currentTarget.textContent = `Grid: ${gridOn ? "On" : "Off"}`;
+    });
+
+    function escapeHtml(v = "") {
+      return String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
+
+    function refreshUploadButton() {
+      uploadBtn.disabled = !(projectSelect.value && pendingFile);
+    }
+
+    function handlePickedFile(file) {
+      if (!file) return;
+      const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
+      if (!ALLOWED_EXTS.has(ext)) {
+        uploadStatus.style.color = "#f87171";
+        uploadStatus.textContent = "Invalid file type. Please choose a .glb, .gltf, or .obj file.";
+        pendingFile = null;
+        selectedFileRow.style.display = "none";
+        refreshUploadButton();
+        return;
+      }
+      if (file.size <= 0 || file.size > MAX_BYTES) {
+        uploadStatus.style.color = "#f87171";
+        uploadStatus.textContent = "File must be non-empty and under 250 MB.";
+        pendingFile = null;
+        selectedFileRow.style.display = "none";
+        refreshUploadButton();
+        return;
+      }
+
+      pendingFile = file;
+      selectedFileRow.style.display = "flex";
+      selectedFileName.textContent = file.name;
+      selectedFileSize.textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB · .${ext.toUpperCase()}`;
+      modelFormatBadge.textContent = ext.toUpperCase();
+      uploadStatus.style.color = "";
+      uploadStatus.textContent = "Previewing local file. Click Upload to save it for the client.";
+      refreshUploadButton();
+
+      viewer.loadFromFile(file);
+    }
+
+    async function loadProjectFiles(projectId) {
+      const proj = assignedProjects.find((p) => String(p.id) === String(projectId));
+      if (proj) {
+        viewerEyebrow.textContent = `Developer workspace / ARC-${proj.id} / 3D Viewer`;
+        projectClientHint.textContent = `Client: ${proj.client_name || `Client #${proj.client_id}`} · Status: ${proj.status}`;
+        const ck = proj.developer_checklist || {};
+        document.querySelectorAll("[data-v-check]").forEach((cb) => {
+          cb.checked = Boolean(ck[cb.dataset.vCheck]);
+          cb.closest(".check-item")?.classList.toggle("checked", cb.checked);
+        });
+        const ratingEl = document.getElementById("devRatingDisplay");
+        if (ratingEl) {
+          ratingEl.innerHTML = proj.client_rating
+            ? `<span class="badge badge-warning">★ ${proj.client_rating} / 5</span>${proj.client_review ? `<div class="mt-2">"${escapeHtml(proj.client_review)}"</div>` : ""}`
+            : "No rating submitted by client yet.";
+        }
+      } else {
+        projectClientHint.textContent = "";
+      }
+
+      if (!projectId) {
+        uploadedModelsList.innerHTML = `<p class="text-xs text-dim">Select a project to view uploaded versions.</p>`;
+        if (!pendingFile) viewer.showEmpty("No project selected", "Choose an assigned client project to inspect or upload a 3D model.");
+        return;
+      }
+
+      const { ok, status, data } = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/files`);
+      if (status === 401 || status === 403) return;
+
+      const models = ok && Array.isArray(data.files) ? data.files.filter((f) => f.is_3d_model) : [];
+      if (!models.length) {
+        uploadedModelsList.innerHTML = `<p class="text-xs text-muted">No 3D models uploaded for this project yet.</p>`;
+        if (!pendingFile) {
+          viewer.showEmpty("No uploaded model yet", "Choose a .glb, .gltf, or .obj file on the right to preview and upload.");
+        }
+        return;
+      }
+
+      uploadedModelsList.innerHTML = models.map((m) => `
+        <div class="file-row">
+          <div>
+            <strong class="text-xs">${escapeHtml(m.original_filename)}</strong>
+            <div class="text-xs text-dim">v${m.version} · ${(Number(m.file_size_bytes || 0) / (1024 * 1024)).toFixed(2)} MB</div>
+          </div>
+          <div class="flex gap-1">
+            <button type="button" class="btn btn-outline btn-sm" data-preview-id="${m.id}">Preview</button>
+          </div>
+        </div>
+      `).join("");
+
+      uploadedModelsList.querySelectorAll("[data-preview-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const found = models.find((m) => m.id === Number(btn.dataset.previewId));
+          if (found) {
+            modelFormatBadge.textContent = (found.file_format || "3D").toUpperCase();
+            viewer.loadFromUrl(`${API_BASE}${found.view_url}`, found.file_format, found.original_filename);
+          }
+        });
+      });
+
+      if (!pendingFile) {
+        const latest = models[0];
+        modelFormatBadge.textContent = (latest.file_format || "3D").toUpperCase();
+        viewer.loadFromUrl(`${API_BASE}${latest.view_url}`, latest.file_format, latest.original_filename);
+      }
+    }
+
+    browseBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      if (fileInput.files?.[0]) handlePickedFile(fileInput.files[0]);
+    });
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer?.files?.[0]) handlePickedFile(e.dataTransfer.files[0]);
+    });
+
+    uploadBtn.addEventListener("click", async () => {
+      const projectId = projectSelect.value;
+      if (!projectId || !pendingFile) return;
+
+      const formData = new FormData();
+      formData.append("file", pendingFile);
+
+      uploadBtn.disabled = true;
+      uploadStatus.style.color = "";
+      uploadStatus.textContent = "Uploading 3D model to server...";
+
+      const { ok, status, data } = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/models/upload`, {
+        method: "POST",
+        body: formData,
+      });
+      uploadBtn.disabled = false;
+
+      if (status === 401 || status === 403) return;
+      if (!ok || !data.file) {
+        uploadStatus.style.color = "#f87171";
+        uploadStatus.textContent = data.message || "Model upload failed.";
+        return;
+      }
+
+      uploadStatus.style.color = "var(--success-fg)";
+      uploadStatus.textContent = `Uploaded ${data.file.original_filename} (v${data.file.version}). Client can now view it in Three.js!`;
+      pendingFile = null;
+      fileInput.value = "";
+      selectedFileRow.style.display = "none";
+      refreshUploadButton();
+
+      const targetProj = assignedProjects.find((p) => String(p.id) === String(projectId));
+      if (targetProj && data.project_status) targetProj.status = data.project_status;
+      await loadProjectFiles(projectId);
+    });
+
+    async function init() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] });
+      if (!user) return;
+
+      const { ok, status, data } = await apiFetch("/api/developer/projects");
+      if (status === 401 || status === 403) return;
+
+      assignedProjects = ok && Array.isArray(data.projects) ? data.projects : [];
+      if (!assignedProjects.length) {
+        projectSelect.innerHTML = `<option value="">No assigned projects yet</option>`;
+        viewer.showEmpty("No assigned projects", "Accept a project request first so you can upload 3D models for a client.");
+        refreshUploadButton();
+        return;
+      }
+
+      projectSelect.innerHTML = assignedProjects.map((p) =>
+        `<option value="${p.id}">${escapeHtml(p.title)} (ARC-${p.id} · ${escapeHtml(p.client_name || "Client")})</option>`
+      ).join("");
+
+      const hasInitial = assignedProjects.some((p) => String(p.id) === String(initialProjectId));
+      projectSelect.value = hasInitial ? initialProjectId : String(assignedProjects[0].id);
+      refreshUploadButton();
+      await loadProjectFiles(projectSelect.value);
+
+      projectSelect.addEventListener("change", () => {
+        refreshUploadButton();
+        loadProjectFiles(projectSelect.value);
+      });
+    }
+
+    document.querySelectorAll("[data-v-check]").forEach((cb) => {
+      cb.addEventListener("change", async () => {
+        const pid = projectSelect.value;
+        if (!pid) return;
+        const statusEl = document.getElementById("devChecklistStatus");
+        const res = await apiFetch(`/api/developer/projects/${encodeURIComponent(pid)}/checklist`, {
+          method: "PATCH",
+          body: JSON.stringify({ [cb.dataset.vCheck]: cb.checked }),
+        });
+        if (res.ok && res.data.project) {
+          assignedProjects = assignedProjects.map((p) => (p.id === Number(pid) ? res.data.project : p));
+          cb.closest(".check-item")?.classList.toggle("checked", cb.checked);
+          if (statusEl) statusEl.textContent = "Checklist saved & synced to client view.";
+        }
+      });
+    });
+
+    init();
+  </script>
+</body>
+</html>

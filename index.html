@@ -15,10 +15,11 @@
         <a href="#how-it-works" class="nav-link">How it works</a>
         <a href="#services" class="nav-link">Services</a>
         <a href="#plans" class="nav-link">Plans</a>
-        <a href="viewer.html" class="nav-link">3D viewer</a>
       </nav>
       <div class="nav-right">
-        <a href="signin.html" class="btn btn-lavender btn-sm">Sign in</a>
+        <span class="avatar-circle" id="userAvatar" style="display:none">U</span>
+        <a href="#signin" class="btn btn-lavender btn-sm" id="navAuthBtn">Sign in</a>
+        <button type="button" class="btn btn-outline btn-sm" id="logoutBtn" style="display:none">Logout</button>
       </div>
     </div>
   </header>
@@ -31,8 +32,8 @@
         <h1 class="mt-2">Bring your 3D vision to life.</h1>
         <p class="text-muted mt-3" style="max-width:440px;font-size:15px">Find a specialist, share a clear brief, and manage every revision and payment in one place.</p>
         <div class="flex gap-2 mt-4 flex-wrap">
-          <a href="signin.html?role=client&redirect=find-developer.html" class="btn btn-lavender">Find a developer ↗</a>
-          <a href="signin.html?role=developer&redirect=project-requests.html" class="btn btn-outline">Join as a developer</a>
+          <a href="#find-developer" class="btn btn-lavender" data-flow-target="client">Find a developer ↗</a>
+          <a href="#join-developer" class="btn btn-outline" data-flow-target="developer">Join as a developer</a>
         </div>
       </div>
 
@@ -123,7 +124,7 @@
           <h2 class="mt-2">Standard</h2>
           <p class="text-sm text-muted mt-1">For projects with a flexible schedule and time to review the work.</p>
           <div class="mt-3">
-            <a href="find-developer.html" class="btn btn-outline btn-sm">Explore standard</a>
+            <a href="#find-developer" class="btn btn-outline btn-sm" data-flow-target="client">Explore standard</a>
           </div>
         </div>
         <div class="card-lavender">
@@ -131,7 +132,7 @@
           <h2 class="mt-2">Urgent</h2>
           <p class="text-sm text-muted mt-1">For time-sensitive work. Confirm availability and scope with your developer.</p>
           <div class="mt-3">
-            <a href="find-developer.html" class="btn btn-plum btn-sm">Explore urgent</a>
+            <a href="#find-developer" class="btn btn-plum btn-sm" data-flow-target="client">Explore urgent</a>
           </div>
         </div>
       </div>
@@ -166,7 +167,7 @@
           <h3>Ready to start your next 3D project?</h3>
           <p class="text-sm mt-1" style="color:#4A385C">Find a developer and put your project brief in one place.</p>
         </div>
-        <a href="find-developer.html" class="btn btn-plum">Find a developer ↗</a>
+        <a href="#find-developer" class="btn btn-plum" data-flow-target="client">Find a developer ↗</a>
       </div>
     </section>
   </main>
@@ -175,7 +176,7 @@
     <div class="container footer-inner">
       <span><strong>ARC3D</strong> / 3D project marketplace</span>
       <div class="footer-links">
-        <a href="admin/clients.html">Admin console</a>
+        <a href="#admin" id="adminConsoleLink">Admin console</a>
         <a href="#">Privacy</a>
         <a href="#">Terms</a>
         <a href="#">Help center</a>
@@ -183,5 +184,103 @@
     </div>
   </footer>
   <script src="js/app.js"></script>
+  <script type="module">
+    import { API_BASE, storeUser, clearArc3DSessionStorage, openAuthModal, logoutUser, getSingleInitial } from "./js/api.js";
+
+    let currentUser = null;
+
+    function applyHeaderUser(user) {
+      currentUser = user;
+      const navBtn = document.getElementById("navAuthBtn");
+      const avatarEl = document.getElementById("userAvatar");
+      const logoutBtn = document.getElementById("logoutBtn");
+      if (!user) return;
+
+      const homeDest =
+        user.role === "admin"
+          ? "admin/clients.html"
+          : user.role === "developer"
+          ? "project-requests.html"
+          : "find-developer.html";
+
+      if (avatarEl) {
+        avatarEl.style.display = "grid";
+        avatarEl.textContent = getSingleInitial(user);
+        avatarEl.title = `${user.full_name} (${user.role})`;
+      }
+      if (navBtn) {
+        navBtn.href = homeDest;
+        navBtn.textContent = `${user.full_name ? user.full_name.split(" ")[0] : "Open"} · Workspace`;
+      }
+      if (logoutBtn) {
+        logoutBtn.style.display = "inline-flex";
+        logoutBtn.onclick = (e) => {
+          e.preventDefault();
+          logoutUser("");
+        };
+      }
+    }
+
+    (async function syncLandingAuth() {
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/me`, { credentials: "include" });
+        if (!res.ok) {
+          clearArc3DSessionStorage();
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (data && data.user) {
+          storeUser(data.user);
+          applyHeaderUser(data.user);
+        }
+      } catch (_) {
+        // Backend offline; modal will show connection feedback when clicked
+      }
+    })();
+
+    // Same-webpage login from navbar Sign in (stays on index.html after login)
+    document.getElementById("navAuthBtn")?.addEventListener("click", (e) => {
+      if (currentUser) return; // Already signed in: navigate to workspace
+      e.preventDefault();
+      openAuthModal({
+        initialRole: "client",
+        stayOnPage: true,
+        onSuccess: (user) => applyHeaderUser(user),
+      });
+    });
+
+    // Flow CTAs: open same-webpage login modal if unauthenticated or wrong role, else proceed directly
+    document.querySelectorAll("[data-flow-target]").forEach((link) => {
+      link.addEventListener("click", (e) => {
+        const targetRole = link.getAttribute("data-flow-target");
+        const dest = targetRole === "developer" ? "project-requests.html" : "find-developer.html";
+        if (currentUser && (currentUser.role === "admin" || currentUser.role === targetRole)) {
+          link.href = dest;
+          return;
+        }
+        e.preventDefault();
+        openAuthModal({
+          initialRole: targetRole,
+          redirectTo: dest,
+          bannerMessage: currentUser
+            ? `Currently signed in as ${currentUser.role}. Sign in as ${targetRole} to open this flow.`
+            : "",
+        });
+      });
+    });
+
+    document.getElementById("adminConsoleLink")?.addEventListener("click", (e) => {
+      if (currentUser && currentUser.role === "admin") {
+        e.currentTarget.href = "admin/clients.html";
+        return;
+      }
+      e.preventDefault();
+      openAuthModal({
+        initialRole: "client",
+        redirectTo: "admin/clients.html",
+        bannerMessage: "Sign in with an Admin account to access the Admin console.",
+      });
+    });
+  </script>
 </body>
 </html>

@@ -17,7 +17,6 @@
           <a href="clients.html" class="active">👥 Clients</a>
           <a href="developers.html">&lt;/&gt; Developers</a>
           <a href="projects.html">📦 Projects</a>
-          <a href="projects.html#analytics">📈 Analytics</a>
         </nav>
       </div>
       <div class="admin-ops-box">
@@ -30,38 +29,37 @@
       <header class="admin-topbar">
         <div>Workspace &nbsp;/&nbsp; <strong style="color:var(--text)">Clients</strong></div>
         <div class="flex items-center gap-2">
-          <span id="adminDateLabel">—</span>
-          <span class="badge badge-success" id="adminDataBadge">Live API</span>
+          <span class="badge badge-neutral">Live MySQL</span>
+          <span class="avatar-circle" id="userAvatar">A</span>
+          <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
         </div>
       </header>
 
       <main class="admin-content">
-        <div id="adminNotice" class="api-notice"></div>
-
         <div class="flex-between flex-wrap mb-3">
           <div>
             <span class="eyebrow">Admin / Clients</span>
             <h1 class="mt-1" style="font-size:34px">Clients</h1>
             <p class="text-sm text-muted mt-1">Find client accounts and review their project and payment history.</p>
           </div>
-          <button type="button" class="btn btn-lavender btn-sm" id="exportClientsCsv">Export CSV ↓</button>
+          <button type="button" class="btn btn-lavender btn-sm" id="exportClientsBtn">Export CSV ↓</button>
         </div>
 
         <div class="grid-3">
           <div class="card">
-            <div class="text-xs text-muted">Total clients</div>
-            <div class="stat-num" id="statClients">—</div>
+            <div class="text-xs text-muted">Active clients</div>
+            <div class="stat-num" id="statActiveClients">0</div>
             <div class="text-xs text-dim">Registered client accounts</div>
           </div>
           <div class="card">
-            <div class="text-xs text-muted">Total users</div>
-            <div class="stat-num" id="statUsers">—</div>
-            <div class="text-xs text-dim">All roles in workspace</div>
+            <div class="text-xs text-muted">New clients</div>
+            <div class="stat-num" id="statNewClients">0</div>
+            <div class="text-xs text-dim">Joined in the last 30 days</div>
           </div>
           <div class="card">
-            <div class="text-xs text-muted">Total revenue</div>
-            <div class="stat-num" id="statRevenue">—</div>
-            <div class="text-xs text-dim">Paid &amp; settled payments</div>
+            <div class="text-xs text-muted">Open invoices</div>
+            <div class="stat-num" id="statOpenInvoices">0</div>
+            <div class="text-xs" style="color:var(--warning-fg)">Awaiting client payment</div>
           </div>
         </div>
 
@@ -69,13 +67,14 @@
           <div class="flex-between flex-wrap">
             <div>
               <h3>Client directory</h3>
-              <p class="text-xs text-dim mt-1">Accounts fetched from /api/admin/users</p>
+              <p class="text-xs text-dim mt-1">Accounts, project activity and billing status</p>
             </div>
             <div class="flex gap-2 flex-wrap">
               <div class="search-input-wrap" style="min-width:210px">
                 <span class="search-icon">🔍</span>
-                <input type="text" placeholder="Search by name or email" data-search-target=".client-row" style="padding-top:8px;padding-bottom:8px;font-size:12px" />
+                <input type="text" id="clientSearch" placeholder="Search by name or email" style="padding-top:8px;padding-bottom:8px;font-size:12px" />
               </div>
+              <button type="button" class="btn btn-surface btn-sm" id="clientStatusFilter">All statuses ▾</button>
             </div>
           </div>
 
@@ -85,87 +84,133 @@
                 <tr>
                   <th>Client</th>
                   <th>Account ID</th>
-                  <th>Role</th>
-                  <th>Joined</th>
+                  <th>Projects</th>
+                  <th>Paid to date</th>
                   <th>Status</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody id="clientsBody">
-                <tr><td colspan="5"><div class="skeleton-box" style="height:40px"></div></td></tr>
+                <tr><td colspan="6" class="text-sm text-muted">Loading clients from MySQL...</td></tr>
               </tbody>
             </table>
           </div>
 
           <div class="pagination-bar">
-            <span id="clientsCount">Loading clients...</span>
+            <span id="clientsCountLabel">Loading...</span>
           </div>
         </section>
       </main>
     </div>
   </div>
-  <script src="../js/api.js"></script>
   <script src="../js/app.js"></script>
-  <script>
-    (function () {
-      const api = window.Arc3DApi;
-      const auth = api.requireAuth(['admin']);
-      if (!auth) return;
+  <script type="module">
+    import { apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
 
-      document.getElementById('adminDateLabel').textContent = api.formatDate(new Date());
-      const notice = document.getElementById('adminNotice');
-      const tbody = document.getElementById('clientsBody');
-      const countEl = document.getElementById('clientsCount');
-      let clients = [];
+    const tbody = document.getElementById("clientsBody");
+    const countLabel = document.getElementById("clientsCountLabel");
+    const searchInput = document.getElementById("clientSearch");
+    const filterBtn = document.getElementById("clientStatusFilter");
+    const exportBtn = document.getElementById("exportClientsBtn");
 
-      if (auth.forbidden) {
-        api.showNotice(notice, 'warning', 'Admin access required to view user directory (403 Forbidden).');
-        document.getElementById('adminDataBadge').textContent = 'Restricted';
-        document.getElementById('adminDataBadge').className = 'badge badge-warning';
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">Sign in with an admin account to access this page.</td></tr>';
-        countEl.textContent = 'Access restricted';
-        return;
-      }
+    let clients = [];
+    let statusFilter = "all";
+    const filterModes = ["all", "active", "inactive"];
 
-      document.getElementById('exportClientsCsv').addEventListener('click', () => {
-        if (!clients.length) return;
-        api.exportRowsToCsv(
-          'arc3d-clients.csv',
-          ['User ID', 'Name', 'Email', 'Role', 'Joined'],
-          clients.map((u) => [u.user_id, u.full_name, u.email, u.role, u.created_at])
+    function escapeHtml(v = "") {
+      return String(v)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function fmtRupees(paise = 0) {
+      return `₹${(Number(paise || 0) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    }
+
+    function render() {
+      const q = (searchInput?.value || "").trim().toLowerCase();
+      const filtered = clients.filter((c) => {
+        if (statusFilter === "active" && !c.is_active) return false;
+        if (statusFilter === "inactive" && c.is_active) return false;
+        if (!q) return true;
+        return (
+          String(c.full_name || "").toLowerCase().includes(q) ||
+          String(c.email || "").toLowerCase().includes(q) ||
+          String(c.account_code || "").toLowerCase().includes(q)
         );
       });
 
-      Promise.all([api.admin.users(), api.admin.reports()])
-        .then(([usersRes, reports]) => {
-          const allUsers = (usersRes && usersRes.users) || [];
-          clients = allUsers.filter((u) => u.role === 'client');
-          document.getElementById('statClients').textContent = String(clients.length);
-          document.getElementById('statUsers').textContent = String(reports.totalUsers ?? allUsers.length);
-          document.getElementById('statRevenue').textContent = api.formatCurrencyINR(reports.totalRevenue || 0);
-          countEl.textContent = `Showing ${clients.length} client${clients.length === 1 ? '' : 's'}`;
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-sm text-muted">No matching clients found in MySQL.</td></tr>`;
+        countLabel.textContent = "Showing 0 clients";
+        return;
+      }
 
-          if (!clients.length) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--text-muted)">No client accounts registered yet.</td></tr>';
-            return;
-          }
-          tbody.innerHTML = clients.map((u) => `
-            <tr class="client-row">
-              <td><strong>${api.escapeHtml(u.full_name)}</strong><div class="text-xs text-dim">${api.escapeHtml(u.email)}</div></td>
-              <td class="text-muted">CL-${api.escapeHtml(u.user_id)}</td>
-              <td>${api.escapeHtml(u.role)}</td>
-              <td class="text-muted">${api.formatDate(u.created_at)}</td>
-              <td><span class="badge badge-success">Active</span></td>
-            </tr>
-          `).join('');
-        })
-        .catch((err) => {
-          api.showNotice(notice, 'error', err.message || 'Could not load clients.');
-          document.getElementById('adminDataBadge').textContent = 'Error';
-          document.getElementById('adminDataBadge').className = 'badge badge-warning';
-          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">Unable to fetch client directory.</td></tr>';
-          countEl.textContent = '0 clients';
-        });
-    })();
+      tbody.innerHTML = filtered.map((c) => {
+        let badge = `<span class="badge badge-success">Active</span>`;
+        if (!c.is_active) badge = `<span class="badge badge-neutral">Inactive</span>`;
+        else if (c.open_invoices_count > 0) badge = `<span class="badge badge-warning">${c.open_invoices_count} open invoice</span>`;
+        else if (c.projects_count === 0) badge = `<span class="badge badge-info">New</span>`;
+
+        return `
+          <tr class="client-row">
+            <td><strong>${escapeHtml(c.full_name)}</strong><div class="text-xs text-dim">${escapeHtml(c.email)}</div></td>
+            <td class="text-muted">${escapeHtml(c.account_code)}</td>
+            <td>${c.projects_count}</td>
+            <td>${fmtRupees(c.paid_paise)}</td>
+            <td>${badge}</td>
+            <td><a href="client-details.html?id=${c.id}" class="text-accent" title="View client profile">→</a></td>
+          </tr>
+        `;
+      }).join("");
+
+      countLabel.textContent = `Showing ${filtered.length} of ${clients.length} client accounts`;
+    }
+
+    searchInput?.addEventListener("input", render);
+    filterBtn?.addEventListener("click", () => {
+      statusFilter = filterModes[(filterModes.indexOf(statusFilter) + 1) % filterModes.length];
+      filterBtn.textContent = statusFilter === "all" ? "All statuses ▾" : `${statusFilter} ▾`;
+      render();
+    });
+
+    exportBtn?.addEventListener("click", () => {
+      const header = "id,account_code,full_name,email,projects_count,paid_inr,open_invoices,is_active\n";
+      const lines = clients.map((c) =>
+        `${c.id},${c.account_code},"${String(c.full_name || "").replaceAll('"', '""')}",${c.email},${c.projects_count},${(Number(c.paid_paise || 0) / 100).toFixed(2)},${c.open_invoices_count},${c.is_active}`
+      );
+      const blob = new Blob([header + lines.join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "arc3d-admin-clients.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function init() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: "admin" });
+      if (!user) return;
+
+      const { ok, status, data } = await apiFetch("/api/admin/clients");
+      if (status === 401 || status === 403) return;
+      if (!ok) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-sm text-muted">${escapeHtml(data.message || "Failed to load clients.")}</td></tr>`;
+        return;
+      }
+
+      const stats = data.stats || {};
+      document.getElementById("statActiveClients").textContent = String(stats.active_clients ?? 0);
+      document.getElementById("statNewClients").textContent = String(stats.new_clients_30d ?? 0);
+      document.getElementById("statOpenInvoices").textContent = String(stats.open_invoices ?? 0);
+
+      clients = Array.isArray(data.clients) ? data.clients : [];
+      render();
+    }
+
+    init();
   </script>
 </body>
 </html>

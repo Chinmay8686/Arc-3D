@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — 3D Model Viewer</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="../index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="../find-developer.html" class="nav-link active">New project</a>
+        <a href="my-project.html" class="nav-link">My projects</a>
+        <a href="../client-payment-history.html" class="nav-link">Payments</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Client workspace</span>
+        <span class="avatar-circle" id="userAvatar">C</span>
+        <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="flex-between flex-wrap page-title-block">
+      <div>
+        <span class="eyebrow" id="viewerEyebrow">Client workspace / 3D preview</span>
+        <h1 id="projectHeading">3D Model Viewer</h1>
+        <p>Inspect your project's uploaded 3D model in Three.js before proceeding to payment.</p>
+      </div>
+      <div style="min-width:250px">
+        <label class="field-label" for="projectPicker">Your assigned projects</label>
+        <select class="input" id="projectPicker">
+          <option value="">Loading projects...</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="stepper-5" id="clientStepper">
+      <a href="../find-developer.html" class="step-card done"><span class="step-badge">✓</span><span>Developer</span></a>
+      <a href="../project-description.html" class="step-card done" id="stepBrief"><span class="step-badge">✓</span><span>Project brief</span></a>
+      <a href="../share-resources.html" class="step-card done" id="stepResources"><span class="step-badge">✓</span><span>Resources</span></a>
+      <a href="viewer.html" class="step-card active" id="stepViewer"><span class="step-badge">04</span><span>3D Viewer</span></a>
+      <a href="../payment.html" class="step-card" id="stepPayment"><span class="step-badge">05</span><span>Payment</span></a>
+    </div>
+
+    <div class="split-main">
+      <section class="card">
+        <div class="flex-between flex-wrap mb-2">
+          <div>
+            <h3>Interactive Three.js Preview</h3>
+            <div class="text-xs text-muted mt-1" id="viewerMeta">Select a project to load its 3D model</div>
+          </div>
+          <span class="badge badge-purple" id="modelFormatBadge">GLB / GLTF / OBJ</span>
+        </div>
+
+        <div class="viewer-canvas-wrap" id="viewerCanvasWrap">
+          <div class="viewer-overlay" id="viewerOverlay">
+            <h4 id="overlayTitle">Loading workspace...</h4>
+            <p class="text-xs text-muted mt-2" id="overlayMessage" style="max-width:360px">Checking your project models.</p>
+          </div>
+        </div>
+
+        <div class="viewer-toolbar">
+          <div class="flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-surface btn-sm" id="resetCamBtn">Reset camera</button>
+            <button type="button" class="btn btn-surface btn-sm" id="wireframeBtn">Wireframe: Off</button>
+            <button type="button" class="btn btn-surface btn-sm" id="autoRotateBtn">Auto-rotate: Off</button>
+            <button type="button" class="btn btn-surface btn-sm" id="gridBtn">Grid: On</button>
+          </div>
+          <a href="#" class="btn btn-outline btn-sm" id="downloadModelBtn" style="display:none">Download model ↓</a>
+        </div>
+      </section>
+
+      <aside class="flex" style="flex-direction:column;gap:16px">
+        <div class="card">
+          <span class="eyebrow">Project summary</span>
+          <h3 class="mt-2" id="sidebarTitle">No project selected</h3>
+          <div class="text-xs text-muted mt-1" id="sidebarMeta">—</div>
+          <hr class="divider" />
+          <div class="kv-row" style="padding:4px 0">
+            <span class="text-muted text-xs">Developer</span>
+            <strong class="text-xs" id="sidebarDev">—</strong>
+          </div>
+          <div class="kv-row" style="padding:4px 0">
+            <span class="text-muted text-xs">Status</span>
+            <strong class="text-xs" id="sidebarStatus">—</strong>
+          </div>
+          <div class="kv-row" style="padding:4px 0">
+            <span class="text-muted text-xs">Payment</span>
+            <strong class="text-xs" id="sidebarPayment">—</strong>
+          </div>
+        </div>
+
+        <div class="card">
+          <h4>Developer Checklist</h4>
+          <p class="text-xs text-muted mt-1">Updates live as your developer verifies deliverables.</p>
+          <div class="checklist-box mt-2" id="clientDevChecklist">
+            <div class="check-item"><span>☐</span><span>3D model exported</span></div>
+            <div class="check-item"><span>☐</span><span>Renders &amp; textures verified</span></div>
+            <div class="check-item"><span>☐</span><span>Ready for client review</span></div>
+          </div>
+        </div>
+
+        <div class="card" id="clientViewerRatingCard">
+          <h4>Rate Developer</h4>
+          <p class="text-xs text-muted mt-1">Your rating is displayed on the developer's profile &amp; workspace.</p>
+          <div class="star-picker mt-2" id="viewerStarPicker">
+            <button type="button" class="star-btn" data-v-star="1">★</button>
+            <button type="button" class="star-btn" data-v-star="2">★</button>
+            <button type="button" class="star-btn" data-v-star="3">★</button>
+            <button type="button" class="star-btn" data-v-star="4">★</button>
+            <button type="button" class="star-btn" data-v-star="5">★</button>
+          </div>
+          <textarea class="input mt-2" id="viewerReviewInput" style="min-height:66px" placeholder="Write a review for your developer..."></textarea>
+          <div class="text-xs text-muted mt-2" id="viewerRatingStatus"></div>
+          <button type="button" class="btn btn-lavender btn-sm btn-block mt-2" id="viewerSaveRatingBtn">Submit Rating ★</button>
+        </div>
+
+        <div class="card">
+          <h4>Uploaded 3D Models</h4>
+          <p class="text-xs text-muted mt-1">Only models belonging to your own projects are accessible here.</p>
+          <div class="flex mt-3" style="flex-direction:column;gap:8px" id="modelVersionsList">
+            <p class="text-xs text-dim">No models loaded yet.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="flex-between mt-4 flex-wrap gap-2">
+      <a href="../share-resources.html" class="btn btn-outline" id="backResourcesBtn">← Back to resources</a>
+      <div class="flex gap-2">
+        <a href="my-project.html" class="btn btn-surface">My projects</a>
+        <a href="../payment.html" class="btn btn-lavender" id="proceedPaymentBtn">Proceed to payment →</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / Client workspace</span>
+      <div class="footer-links">
+        <a href="#">Help center</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/app.js"></script>
+  <script type="module">
+    import { API_BASE, apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
+    import { createArc3DViewer } from "../js/viewer3d.js";
+
+    const params = new URLSearchParams(window.location.search);
+    let activeProjectId = params.get("project_id") || sessionStorage.getItem("arc3d_active_project_id") || "";
+
+    const projectPicker = document.getElementById("projectPicker");
+    const projectHeading = document.getElementById("projectHeading");
+    const viewerEyebrow = document.getElementById("viewerEyebrow");
+    const modelFormatBadge = document.getElementById("modelFormatBadge");
+    const modelVersionsList = document.getElementById("modelVersionsList");
+    const downloadModelBtn = document.getElementById("downloadModelBtn");
+    const sidebarTitle = document.getElementById("sidebarTitle");
+    const sidebarMeta = document.getElementById("sidebarMeta");
+    const sidebarDev = document.getElementById("sidebarDev");
+    const sidebarStatus = document.getElementById("sidebarStatus");
+    const sidebarPayment = document.getElementById("sidebarPayment");
+
+    const viewer = createArc3DViewer({
+      container: document.getElementById("viewerCanvasWrap"),
+      overlayEl: document.getElementById("viewerOverlay"),
+      overlayTitleEl: document.getElementById("overlayTitle"),
+      overlayMsgEl: document.getElementById("overlayMessage"),
+      metaEl: document.getElementById("viewerMeta"),
+    });
+
+    let wireframe = false;
+    let autoRotate = false;
+    let gridOn = true;
+
+    document.getElementById("resetCamBtn").addEventListener("click", () => viewer.resetCamera());
+    document.getElementById("wireframeBtn").addEventListener("click", (e) => {
+      wireframe = !wireframe;
+      viewer.setWireframe(wireframe);
+      e.currentTarget.textContent = `Wireframe: ${wireframe ? "On" : "Off"}`;
+    });
+    document.getElementById("autoRotateBtn").addEventListener("click", (e) => {
+      autoRotate = !autoRotate;
+      viewer.setAutoRotate(autoRotate);
+      e.currentTarget.textContent = `Auto-rotate: ${autoRotate ? "On" : "Off"}`;
+    });
+    document.getElementById("gridBtn").addEventListener("click", (e) => {
+      gridOn = !gridOn;
+      viewer.setGridVisible(gridOn);
+      e.currentTarget.textContent = `Grid: ${gridOn ? "On" : "Off"}`;
+    });
+
+    function escapeHtml(v = "") {
+      return String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
+
+    function syncNavigationLinks(projectId) {
+      const q = projectId ? `?project_id=${encodeURIComponent(projectId)}` : "";
+      document.getElementById("stepBrief").href = `../project-description.html${q}`;
+      document.getElementById("stepResources").href = `../share-resources.html${q}`;
+      document.getElementById("stepViewer").href = `viewer.html${q}`;
+      document.getElementById("stepPayment").href = `../payment.html${q}`;
+      document.getElementById("backResourcesBtn").href = `../share-resources.html${q}`;
+      document.getElementById("proceedPaymentBtn").href = `../payment.html${q}`;
+    }
+
+    async function loadProjectAndModels(projectId) {
+      if (!projectId) {
+        viewer.showEmpty("No project selected", "Choose one of your projects or create a new project brief first.");
+        return;
+      }
+
+      activeProjectId = String(projectId);
+      sessionStorage.setItem("arc3d_active_project_id", activeProjectId);
+      syncNavigationLinks(activeProjectId);
+
+      const [projRes, filesRes] = await Promise.all([
+        apiFetch(`/api/client/projects/${encodeURIComponent(activeProjectId)}`),
+        apiFetch(`/api/projects/${encodeURIComponent(activeProjectId)}/files`),
+      ]);
+
+      if (projRes.status === 401 || projRes.status === 403 || filesRes.status === 401 || filesRes.status === 403) return;
+
+      if (!projRes.ok || !projRes.data.project) {
+        viewer.showError("Project unavailable", projRes.data.message || "You can only view 3D models for your own assigned projects.");
+        return;
+      }
+
+      const p = projRes.data.project;
+      sessionStorage.setItem("arc3d_active_project_title", p.title || "");
+      viewerEyebrow.textContent = `Client workspace / ARC-${p.id} / 3D Viewer`;
+      projectHeading.textContent = p.title || `Project #${p.id}`;
+      sidebarTitle.textContent = p.title || `Project #${p.id}`;
+      sidebarMeta.textContent = `${p.category || "3D Project"} · Budget ₹${(Number(p.budget_paise || 0) / 100).toLocaleString("en-IN")}`;
+      sidebarDev.textContent = p.developer_name || "Unassigned";
+      sidebarStatus.textContent = p.status || "open";
+      sidebarPayment.textContent = p.payment_status || "unpaid";
+
+      const ck = p.developer_checklist || {};
+      const ckBox = document.getElementById("clientDevChecklist");
+      if (ckBox) {
+        const item = (ok, lbl) => `<div class="check-item ${ok ? "checked" : ""}"><span>${ok ? "☑" : "☐"}</span><span>${lbl}</span></div>`;
+        ckBox.innerHTML =
+          item(ck.model_exported, "3D model exported") +
+          item(ck.renders_verified, "Renders & textures verified") +
+          item(ck.ready_for_review, "Ready for client review");
+      }
+
+      const ratingCard = document.getElementById("clientViewerRatingCard");
+      if (ratingCard) {
+        ratingCard.style.display = p.developer_id ? "block" : "none";
+        paintViewerStars(p.client_rating || 5);
+        document.getElementById("viewerReviewInput").value = p.client_review || "";
+        document.getElementById("viewerRatingStatus").textContent = p.client_rating
+          ? `Saved rating: ★ ${p.client_rating}/5`
+          : "";
+      }
+
+      const allFiles = filesRes.ok && Array.isArray(filesRes.data.files) ? filesRes.data.files : [];
+      const models = allFiles.filter((f) => f.is_3d_model);
+
+      if (!models.length) {
+        modelVersionsList.innerHTML = `<p class="text-xs text-muted">No 3D model uploaded by the developer yet. You can still review your brief or proceed to payment.</p>`;
+        downloadModelBtn.style.display = "none";
+        modelFormatBadge.textContent = "Awaiting model";
+        viewer.showEmpty(
+          "No 3D model uploaded yet",
+          "Once your assigned developer uploads a .glb, .gltf, or .obj file for this project, it will render right here."
+        );
+        return;
+      }
+
+      function selectModel(file) {
+        modelFormatBadge.textContent = (file.file_format || "3D").toUpperCase();
+        downloadModelBtn.href = `${API_BASE}${file.download_url}`;
+        downloadModelBtn.style.display = "inline-flex";
+        viewer.loadFromUrl(`${API_BASE}${file.view_url}`, file.file_format, file.original_filename);
+        modelVersionsList.querySelectorAll("[data-file-id]").forEach((btn) => {
+          btn.className = Number(btn.dataset.fileId) === file.id ? "btn btn-lavender btn-sm" : "btn btn-outline btn-sm";
+        });
+      }
+
+      modelVersionsList.innerHTML = models.map((m) => `
+        <div class="file-row">
+          <div>
+            <strong class="text-xs">${escapeHtml(m.original_filename)}</strong>
+            <div class="text-xs text-dim">v${m.version} · ${(Number(m.file_size_bytes || 0) / (1024 * 1024)).toFixed(2)} MB</div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" data-file-id="${m.id}">Load</button>
+        </div>
+      `).join("");
+
+      modelVersionsList.querySelectorAll("[data-file-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const found = models.find((m) => m.id === Number(btn.dataset.fileId));
+          if (found) selectModel(found);
+        });
+      });
+
+      selectModel(models[0]);
+    }
+
+    async function init() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
+      if (!user) return;
+
+      const listRes = await apiFetch("/api/client/projects");
+      if (listRes.status === 401 || listRes.status === 403) return;
+      const list = listRes.ok && Array.isArray(listRes.data.projects) ? listRes.data.projects : [];
+
+      if (!list.length) {
+        projectPicker.innerHTML = `<option value="">No projects yet</option>`;
+        syncNavigationLinks("");
+        viewer.showEmpty("No projects yet", "Create a project brief first, or ask your developer to upload a model.");
+        return;
+      }
+
+      projectPicker.innerHTML = list.map((p) =>
+        `<option value="${p.id}">ARC-${p.id} · ${escapeHtml(p.title)}</option>`
+      ).join("");
+
+      const hasActive = list.some((p) => String(p.id) === String(activeProjectId));
+      const initialId = hasActive ? activeProjectId : String(list[0].id);
+      projectPicker.value = initialId;
+      await loadProjectAndModels(initialId);
+
+      projectPicker.addEventListener("change", () => {
+        if (projectPicker.value) loadProjectAndModels(projectPicker.value);
+      });
+    }
+
+    let viewerSelectedStars = 5;
+    function paintViewerStars(val) {
+      viewerSelectedStars = val;
+      document.querySelectorAll("#viewerStarPicker .star-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.vStar) <= val);
+      });
+    }
+    document.querySelectorAll("#viewerStarPicker .star-btn").forEach((b) => {
+      b.addEventListener("click", () => paintViewerStars(Number(b.dataset.vStar)));
+    });
+    document.getElementById("viewerSaveRatingBtn")?.addEventListener("click", async () => {
+      if (!activeProjectId) return;
+      const btn = document.getElementById("viewerSaveRatingBtn");
+      const statusEl = document.getElementById("viewerRatingStatus");
+      btn.disabled = true;
+      const res = await apiFetch(`/api/client/projects/${encodeURIComponent(activeProjectId)}/rating`, {
+        method: "POST",
+        body: JSON.stringify({
+          rating: viewerSelectedStars,
+          comment: document.getElementById("viewerReviewInput").value.trim(),
+        }),
+      });
+      btn.disabled = false;
+      if (res.ok) {
+        statusEl.style.color = "var(--success-fg)";
+        statusEl.textContent = `Saved ★ ${viewerSelectedStars}/5 rating! Developer average: ★ ${res.data.developer_average_rating}`;
+      } else {
+        statusEl.style.color = "#fda4af";
+        statusEl.textContent = res.data.message || "Could not save rating.";
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

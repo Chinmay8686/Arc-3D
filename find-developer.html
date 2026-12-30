@@ -12,13 +12,13 @@
       <a href="index.html" class="brand">ARC<span>3D</span></a>
       <nav class="nav-center">
         <a href="find-developer.html" class="nav-link active">New project</a>
-        <a href="project-description.html" class="nav-link">My projects</a>
-        <a href="viewer.html" class="nav-link">3D viewer</a>
+        <a href="client/my-project.html" class="nav-link">My projects</a>
         <a href="client-payment-history.html" class="nav-link">Payments</a>
       </nav>
       <div class="nav-right">
         <span class="workspace-pill">Client workspace</span>
-        <span class="avatar-circle">RS</span>
+        <span class="avatar-circle" id="userAvatar">C</span>
+        <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
       </div>
     </div>
   </header>
@@ -30,12 +30,13 @@
       <p>Compare 3D specialists by discipline, ratings, and typical first-draft time.</p>
     </div>
 
-    <!-- 4-Step Stepper -->
-    <div class="stepper-4">
+    <!-- 5-Step Stepper -->
+    <div class="stepper-5">
       <a href="find-developer.html" class="step-card active"><span class="step-badge">01</span><span>Developer</span></a>
       <a href="project-description.html" class="step-card"><span class="step-badge">02</span><span>Project brief</span></a>
       <a href="share-resources.html" class="step-card"><span class="step-badge">03</span><span>Resources</span></a>
-      <a href="payment.html" class="step-card"><span class="step-badge">04</span><span>Payment</span></a>
+      <a href="client/viewer.html" class="step-card"><span class="step-badge">04</span><span>3D Viewer</span></a>
+      <a href="payment.html" class="step-card"><span class="step-badge">05</span><span>Payment</span></a>
     </div>
 
     <!-- Filter & Search -->
@@ -53,18 +54,14 @@
       </div>
     </div>
 
-    <div id="pageNotice" class="api-notice mt-2"></div>
-
     <div class="flex-between mt-3 mb-2 text-xs text-muted">
       <span id="devCountLabel">Loading developers...</span>
       <span>Sort: <strong style="color:var(--text)">Recommended ▾</strong></span>
     </div>
 
-    <!-- Developer Cards (loaded from GET /api/developers) -->
+    <!-- Live Developer Cards -->
     <div class="grid-3" id="developersGrid">
-      <div class="card"><div class="skeleton-box" style="height:180px"></div></div>
-      <div class="card"><div class="skeleton-box" style="height:180px"></div></div>
-      <div class="card"><div class="skeleton-box" style="height:180px"></div></div>
+      <p class="text-sm text-muted">Fetching developers from MySQL...</p>
     </div>
 
     <div class="flex-between mt-4">
@@ -82,85 +79,134 @@
       </div>
     </div>
   </footer>
-  <script src="js/api.js"></script>
+
   <script src="js/app.js"></script>
-  <script>
-    (function () {
-      const api = window.Arc3DApi;
-      const grid = document.getElementById('developersGrid');
-      const countEl = document.getElementById('devCountLabel');
-      const notice = document.getElementById('pageNotice');
-      const continueBtn = document.getElementById('continueBriefBtn');
-      const icons = ['🏠', '📦', '🎞', '🧊', '✨'];
+  <script type="module">
+    import { apiFetch, hydrateWorkspaceHeader } from "./js/api.js";
 
-      if (!api.requireAuth()) return;
+    const grid = document.getElementById("developersGrid");
+    const countLabel = document.getElementById("devCountLabel");
+    const params = new URLSearchParams(window.location.search);
+    const activeProjectId = params.get("project_id") || sessionStorage.getItem("arc3d_active_project_id");
 
-      let selectedDevId = (api.getDraft() || {}).dev_id || null;
-      let loadedDevs = [];
+    function escapeHtml(value = "") {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
 
-      function renderDevelopers(devs) {
-        countEl.textContent = `${devs.length} developer${devs.length === 1 ? '' : 's'}`;
-        if (!devs.length) {
-          grid.innerHTML = `<div class="empty-state-box" style="grid-column:1/-1">No developers are registered yet. Ask a developer to create an account to get started.</div>`;
-          return;
+    function inferTags(spec = "", skills = "") {
+      const text = `${spec} ${skills}`.toLowerCase();
+      const tags = [];
+      if (text.includes("arch")) tags.push("architectural");
+      if (text.includes("interior") || text.includes("v-ray")) tags.push("interior");
+      if (text.includes("product") || text.includes("cad")) tags.push("product");
+      if (text.includes("anim") || text.includes("unreal")) tags.push("animation");
+      return tags.length ? tags.join(" ") : "architectural";
+    }
+
+    function bindCardSelection() {
+      const cards = Array.from(grid.querySelectorAll(".dev-select-card"));
+      const savedId = sessionStorage.getItem("arc3d_selected_dev_id");
+      let selectedId = savedId || (cards[0]?.dataset.devId ?? "");
+
+      function paint() {
+        cards.forEach((card) => {
+          const isSelected = card.dataset.devId === selectedId;
+          card.className = isSelected ? "card-lavender dev-select-card" : "card dev-select-card";
+          const badge = card.querySelector(".dev-status-badge");
+          const btn = card.querySelector("[data-select-dev]");
+          const prof = card.querySelector(".dev-prof-btn");
+          if (badge) {
+            badge.className = isSelected ? "badge badge-lavender-dark dev-status-badge" : "badge badge-success dev-status-badge";
+            badge.textContent = isSelected ? "✓ Selected" : "Available";
+          }
+          if (btn) btn.style.display = isSelected ? "none" : "";
+          if (prof) prof.className = isSelected ? "btn btn-plum btn-sm dev-prof-btn" : "btn btn-outline btn-sm dev-prof-btn";
+          if (isSelected) {
+            sessionStorage.setItem("arc3d_selected_dev_name", card.dataset.devName || "");
+          }
+        });
+        if (selectedId) {
+          sessionStorage.setItem("arc3d_selected_dev_id", selectedId);
         }
-        if (!selectedDevId || !devs.some((d) => String(d.dev_id) === String(selectedDevId))) {
-          selectedDevId = devs[0].dev_id;
-          api.saveDraft({ dev_id: devs[0].dev_id, developer: devs[0] });
-        }
+      }
 
-        grid.innerHTML = devs.map((dev, idx) => {
-          const isSelected = String(dev.dev_id) === String(selectedDevId);
-          const info = dev.dev_info || '3D visualization specialist';
-          const tags = info.toLowerCase();
+      cards.forEach((card) => {
+        card.querySelector("[data-select-dev]")?.addEventListener("click", () => {
+          selectedId = card.dataset.devId;
+          paint();
+        });
+      });
+
+      paint();
+    }
+
+    async function loadDevelopers() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
+      if (!user) return;
+      const { ok, status, data } = await apiFetch("/api/client/developers");
+      if (status === 401 || status === 403) return;
+
+      if (!ok || !Array.isArray(data.developers)) {
+        grid.innerHTML = `<p class="text-sm text-muted">Could not load developers from the server.</p>`;
+        countLabel.textContent = "0 developers";
+        return;
+      }
+
+      const devs = data.developers;
+      countLabel.textContent = `${devs.length} ${devs.length === 1 ? "developer" : "developers"}`;
+
+      if (!devs.length) {
+        grid.innerHTML = `<p class="text-sm text-muted">No active developers in MySQL yet. Register a developer account first.</p>`;
+        return;
+      }
+
+      grid.innerHTML = devs
+        .map((dev) => {
+          const rate = (Number(dev.hourly_rate_paise || 0) / 100).toFixed(0);
+          const rating = Number(dev.rating || 0).toFixed(1);
+          const tags = inferTags(dev.specialization, dev.skills);
           return `
-            <article class="${isSelected ? 'card-lavender' : 'card'} dev-select-card" data-dev-id="${api.escapeHtml(dev.dev_id)}" data-tags="${api.escapeHtml(tags)}">
+            <article class="card dev-select-card" data-dev-id="${dev.id}" data-dev-name="${escapeHtml(dev.full_name)}" data-tags="${escapeHtml(tags)}">
               <div class="flex-between">
-                <div style="width:36px;height:36px;border-radius:10px;background:${isSelected ? 'var(--lavender-pill)' : 'var(--surface-pill)'};display:grid;place-items:center">${icons[idx % icons.length]}</div>
-                <span class="badge ${isSelected ? 'badge-lavender-dark' : 'badge-success'} dev-status-badge">${isSelected ? '✓ Selected' : 'Available'}</span>
+                <div style="width:36px;height:36px;border-radius:10px;background:var(--surface-pill);display:grid;place-items:center">🧊</div>
+                <span class="badge badge-success dev-status-badge">Available</span>
               </div>
-              <h3 class="mt-3" style="font-size:21px">${api.escapeHtml(dev.full_name)}</h3>
-              <div class="text-xs ${isSelected ? '' : 'text-muted'} mt-1" style="font-weight:600;${isSelected ? 'color:#4A385C' : ''}">${api.escapeHtml(dev.email)}</div>
-              <p class="text-xs text-muted mt-2">${api.escapeHtml(info)}</p>
+              <h3 class="mt-3" style="font-size:21px">${escapeHtml(dev.full_name)}</h3>
+              <div class="text-xs text-muted mt-1" style="font-weight:600">${escapeHtml(dev.specialization || "3D Modeling")}</div>
+              <p class="text-xs text-muted mt-2">${escapeHtml(dev.bio || "3D modeling, rendering, and project delivery.")}</p>
+              <div class="grid-3 mt-3" style="gap:10px">
+                <div><div style="font-size:17px;font-weight:700">${rating}</div><div class="text-xs text-muted">Rating</div></div>
+                <div><div style="font-size:17px;font-weight:700">₹${rate}</div><div class="text-xs text-muted">Per hr</div></div>
+                <div><div style="font-size:17px;font-weight:700">${dev.is_available ? "Open" : "Busy"}</div><div class="text-xs text-muted">Status</div></div>
+              </div>
+              <div class="text-xs text-dim mt-3">${escapeHtml(dev.skills || "Blender · Three.js")}</div>
               <div class="flex gap-2 mt-3">
-                <a href="admin/developer-details.html?devId=${encodeURIComponent(dev.dev_id)}" class="btn ${isSelected ? 'btn-plum' : 'btn-outline'} btn-sm dev-prof-btn">View profile ↗</a>
-                <button type="button" class="btn btn-lavender btn-sm" data-select-dev-id="${api.escapeHtml(dev.dev_id)}" style="${isSelected ? 'display:none' : ''}">Select</button>
+                <button type="button" class="btn btn-lavender btn-sm" data-select-dev>Select</button>
               </div>
             </article>
           `;
-        }).join('');
+        })
+        .join("");
 
-        grid.querySelectorAll('[data-select-dev-id]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            selectedDevId = btn.dataset.selectDevId;
-            const found = loadedDevs.find((d) => String(d.dev_id) === String(selectedDevId));
-            api.saveDraft({ dev_id: Number(selectedDevId), developer: found || null });
-            renderDevelopers(loadedDevs);
-          });
-        });
+      bindCardSelection();
+    }
+
+    document.getElementById("continueBriefBtn")?.addEventListener("click", (e) => {
+      const selectedId = sessionStorage.getItem("arc3d_selected_dev_id");
+      const query = new URLSearchParams();
+      if (selectedId) query.set("developer_id", selectedId);
+      if (activeProjectId) query.set("project_id", activeProjectId);
+      const qs = query.toString();
+      if (qs) {
+        e.currentTarget.href = `project-description.html?${qs}`;
       }
+    });
 
-      async function loadDevelopers() {
-        try {
-          const data = await api.developers.list();
-          loadedDevs = (data && data.developers) || [];
-          renderDevelopers(loadedDevs);
-        } catch (err) {
-          countEl.textContent = '0 developers';
-          api.showNotice(notice, 'error', err.message || 'Could not load developers from the server.');
-          grid.innerHTML = `<div class="empty-state-box" style="grid-column:1/-1">Unable to fetch developers. Check that the backend and MySQL database are running.</div>`;
-        }
-      }
-
-      continueBtn.addEventListener('click', (e) => {
-        if (!selectedDevId && loadedDevs.length === 0) {
-          e.preventDefault();
-          api.showNotice(notice, 'warning', 'Please wait for a developer to be available and select one first.');
-        }
-      });
-
-      loadDevelopers();
-    })();
+    loadDevelopers();
   </script>
 </body>
 </html>

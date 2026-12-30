@@ -17,7 +17,6 @@
           <a href="clients.html">👥 Clients</a>
           <a href="developers.html" class="active">&lt;/&gt; Developers</a>
           <a href="projects.html">📦 Projects</a>
-          <a href="projects.html#analytics">📈 Analytics</a>
         </nav>
       </div>
       <div class="admin-ops-box">
@@ -30,38 +29,37 @@
       <header class="admin-topbar">
         <div>Workspace &nbsp;/&nbsp; <strong style="color:var(--text)">Developers</strong></div>
         <div class="flex items-center gap-2">
-          <span id="adminDateLabel">—</span>
-          <span class="badge badge-success" id="adminDataBadge">Live API</span>
+          <span class="badge badge-neutral">Live MySQL</span>
+          <span class="avatar-circle" id="userAvatar">A</span>
+          <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
         </div>
       </header>
 
       <main class="admin-content">
-        <div id="adminDevNotice" class="api-notice"></div>
-
         <div class="flex-between flex-wrap mb-3">
           <div>
             <span class="eyebrow">Admin / Developers</span>
             <h1 class="mt-1" style="font-size:34px">Developers</h1>
-            <p class="text-sm text-muted mt-1">Review specialists and profile details from the Arc3D API.</p>
+            <p class="text-sm text-muted mt-1">Review specialists, availability, ratings, and assigned projects.</p>
           </div>
-          <button type="button" class="btn btn-lavender btn-sm" id="exportDevsCsv">Export CSV ↓</button>
+          <button type="button" class="btn btn-lavender btn-sm" id="exportDevsBtn">Export CSV ↓</button>
         </div>
 
         <div class="grid-3">
           <div class="card">
-            <div class="text-xs text-muted">Registered developers</div>
-            <div class="stat-num" id="statDevCount">—</div>
+            <div class="text-xs text-muted">Available developers</div>
+            <div class="stat-num" id="statAvailDevs">0</div>
             <div class="text-xs text-dim">Accepting new projects</div>
           </div>
           <div class="card">
-            <div class="text-xs text-muted">Active projects</div>
-            <div class="stat-num" id="statProjCount">—</div>
-            <div class="text-xs text-dim">Across the marketplace</div>
+            <div class="text-xs text-muted">Total developers</div>
+            <div class="stat-num" id="statTotalDevs">0</div>
+            <div class="text-xs text-dim">Registered in MySQL</div>
           </div>
           <div class="card">
-            <div class="text-xs text-muted">Total payments</div>
-            <div class="stat-num" id="statPayCount">—</div>
-            <div class="text-xs text-dim">Recorded transactions</div>
+            <div class="text-xs text-muted">Average rating</div>
+            <div class="stat-num" id="statAvgRating">0.0 / 5</div>
+            <div class="text-xs text-dim">Across developer profiles</div>
           </div>
         </div>
 
@@ -69,13 +67,14 @@
           <div class="flex-between flex-wrap">
             <div>
               <h3>Developer directory</h3>
-              <p class="text-xs text-dim mt-1">Specialists fetched from /api/developers</p>
+              <p class="text-xs text-dim mt-1">Specialties, availability, and ratings</p>
             </div>
             <div class="flex gap-2 flex-wrap">
               <div class="search-input-wrap" style="min-width:210px">
                 <span class="search-icon">🔍</span>
-                <input type="text" placeholder="Search by name or specialty" data-search-target=".dev-row" style="padding-top:8px;padding-bottom:8px;font-size:12px" />
+                <input type="text" id="devSearch" placeholder="Search by name or specialty" style="padding-top:8px;padding-bottom:8px;font-size:12px" />
               </div>
+              <button type="button" class="btn btn-surface btn-sm" id="devAvailFilter">All statuses ▾</button>
             </div>
           </div>
 
@@ -84,82 +83,133 @@
               <thead>
                 <tr>
                   <th>Developer</th>
-                  <th>Dev ID</th>
-                  <th>Email</th>
-                  <th>Profile info</th>
+                  <th>Rating</th>
+                  <th>Projects</th>
+                  <th>Hourly rate</th>
                   <th>Status</th>
+                  <th></th>
                 </tr>
               </thead>
-              <tbody id="devsBody">
-                <tr><td colspan="5"><div class="skeleton-box" style="height:40px"></div></td></tr>
+              <tbody id="developersBody">
+                <tr><td colspan="6" class="text-sm text-muted">Loading developers from MySQL...</td></tr>
               </tbody>
             </table>
           </div>
 
           <div class="pagination-bar">
-            <span id="devsCount">Loading developers...</span>
+            <span id="devsCountLabel">Loading...</span>
           </div>
         </section>
       </main>
     </div>
   </div>
-  <script src="../js/api.js"></script>
   <script src="../js/app.js"></script>
-  <script>
-    (function () {
-      const api = window.Arc3DApi;
-      const auth = api.requireAuth();
-      if (!auth) return;
+  <script type="module">
+    import { apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
 
-      document.getElementById('adminDateLabel').textContent = api.formatDate(new Date());
-      const notice = document.getElementById('adminDevNotice');
-      const tbody = document.getElementById('devsBody');
-      const countEl = document.getElementById('devsCount');
-      let devs = [];
+    const tbody = document.getElementById("developersBody");
+    const countLabel = document.getElementById("devsCountLabel");
+    const searchInput = document.getElementById("devSearch");
+    const filterBtn = document.getElementById("devAvailFilter");
+    const exportBtn = document.getElementById("exportDevsBtn");
 
-      document.getElementById('exportDevsCsv').addEventListener('click', () => {
-        if (!devs.length) return;
-        api.exportRowsToCsv(
-          'arc3d-developers.csv',
-          ['Dev ID', 'Name', 'Email', 'Info'],
-          devs.map((d) => [d.dev_id, d.full_name, d.email, d.dev_info || ''])
+    let developers = [];
+    let availFilter = "all";
+    const filterModes = ["all", "available", "busy"];
+
+    function escapeHtml(v = "") {
+      return String(v)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function render() {
+      const q = (searchInput?.value || "").trim().toLowerCase();
+      const filtered = developers.filter((d) => {
+        if (availFilter === "available" && !d.is_available) return false;
+        if (availFilter === "busy" && d.is_available) return false;
+        if (!q) return true;
+        return (
+          String(d.full_name || "").toLowerCase().includes(q) ||
+          String(d.specialization || "").toLowerCase().includes(q) ||
+          String(d.skills || "").toLowerCase().includes(q)
         );
       });
 
-      api.developers.list()
-        .then((res) => {
-          devs = (res && res.developers) || [];
-          document.getElementById('statDevCount').textContent = String(devs.length);
-          countEl.textContent = `Showing ${devs.length} developer${devs.length === 1 ? '' : 's'}`;
-          if (!devs.length) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--text-muted)">No developers registered yet.</td></tr>';
-            return;
-          }
-          tbody.innerHTML = devs.map((d) => `
-            <tr class="dev-row">
-              <td><strong>${api.escapeHtml(d.full_name)}</strong></td>
-              <td class="text-muted">DV-${api.escapeHtml(d.dev_id)}</td>
-              <td class="text-muted">${api.escapeHtml(d.email)}</td>
-              <td class="text-xs text-muted">${api.escapeHtml(d.dev_info || '—')}</td>
-              <td><span class="badge badge-success">Available</span></td>
-            </tr>
-          `).join('');
-        })
-        .catch((err) => {
-          api.showNotice(notice, 'error', err.message || 'Could not load developers.');
-          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">Unable to load developers.</td></tr>';
-          countEl.textContent = '0 developers';
-        });
-
-      if (auth.user.role === 'admin') {
-        api.admin.reports()
-          .then((r) => {
-            document.getElementById('statProjCount').textContent = String(r.totalProjects ?? 0);
-            document.getElementById('statPayCount').textContent = String(r.totalPayments ?? 0);
-          })
-          .catch(() => {});
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-sm text-muted">No matching developers found in MySQL.</td></tr>`;
+        countLabel.textContent = "Showing 0 developers";
+        return;
       }
-    })();
+
+      tbody.innerHTML = filtered.map((d) => {
+        const badge = !d.is_active
+          ? `<span class="badge badge-neutral">Inactive</span>`
+          : d.is_available
+            ? `<span class="badge badge-success">Available</span>`
+            : `<span class="badge badge-purple">Busy</span>`;
+        const rate = `₹${(Number(d.hourly_rate_paise || 0) / 100).toFixed(0)}/hr`;
+        const ratingText = d.rating > 0 ? d.rating.toFixed(1) : "—";
+
+        return `
+          <tr class="dev-row">
+            <td><strong>${escapeHtml(d.full_name)}</strong><div class="text-xs text-dim">${escapeHtml(d.specialization || "3D Modeling")}</div></td>
+            <td>${ratingText}</td>
+            <td>${d.projects_count}</td>
+            <td>${rate}</td>
+            <td>${badge}</td>
+            <td><a href="developer-details.html?id=${d.id}" class="text-accent" title="View developer profile">→</a></td>
+          </tr>
+        `;
+      }).join("");
+
+      countLabel.textContent = `Showing ${filtered.length} of ${developers.length} developers`;
+    }
+
+    searchInput?.addEventListener("input", render);
+    filterBtn?.addEventListener("click", () => {
+      availFilter = filterModes[(filterModes.indexOf(availFilter) + 1) % filterModes.length];
+      filterBtn.textContent = availFilter === "all" ? "All statuses ▾" : `${availFilter} ▾`;
+      render();
+    });
+
+    exportBtn?.addEventListener("click", () => {
+      const header = "id,account_code,full_name,email,specialization,rating,projects_count,is_available\n";
+      const lines = developers.map((d) =>
+        `${d.id},${d.account_code},"${String(d.full_name || "").replaceAll('"', '""')}",${d.email},"${String(d.specialization || "").replaceAll('"', '""')}",${d.rating},${d.projects_count},${d.is_available}`
+      );
+      const blob = new Blob([header + lines.join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "arc3d-admin-developers.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function init() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: "admin" });
+      if (!user) return;
+
+      const { ok, status, data } = await apiFetch("/api/admin/developers");
+      if (status === 401 || status === 403) return;
+      if (!ok) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-sm text-muted">${escapeHtml(data.message || "Failed to load developers.")}</td></tr>`;
+        return;
+      }
+
+      const stats = data.stats || {};
+      document.getElementById("statAvailDevs").textContent = String(stats.available_developers ?? 0);
+      document.getElementById("statTotalDevs").textContent = String(stats.total_developers ?? 0);
+      document.getElementById("statAvgRating").textContent = `${Number(stats.average_rating ?? 0).toFixed(1)} / 5`;
+
+      developers = Array.isArray(data.developers) ? data.developers : [];
+      render();
+    }
+
+    init();
   </script>
 </body>
 </html>

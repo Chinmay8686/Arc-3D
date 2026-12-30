@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arc3D — My Projects</title>
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="../index.html" class="brand">ARC<span>3D</span></a>
+      <nav class="nav-center">
+        <a href="../find-developer.html" class="nav-link">New project</a>
+        <a href="my-project.html" class="nav-link active">My projects</a>
+        <a href="../client-payment-history.html" class="nav-link">Payments</a>
+      </nav>
+      <div class="nav-right">
+        <span class="workspace-pill">Client workspace</span>
+        <span class="avatar-circle" id="userAvatar">C</span>
+        <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-shell">
+    <div class="flex-between flex-wrap page-title-block">
+      <div>
+        <span class="eyebrow">Client workspace / My projects</span>
+        <h1>My projects</h1>
+        <p>Track your assigned 3D briefs, preview delivered models in Three.js, and manage payments.</p>
+      </div>
+      <a href="../find-developer.html" class="btn btn-lavender btn-sm">+ New project</a>
+    </div>
+
+    <div class="filter-bar mb-3">
+      <div class="pill-row" id="clientProjectFilters">
+        <button type="button" class="filter-pill active" data-filter="all">All</button>
+        <button type="button" class="filter-pill" data-filter="active">Active</button>
+        <button type="button" class="filter-pill" data-filter="completed">Completed</button>
+      </div>
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="projectSearch" placeholder="Search by project or developer" />
+      </div>
+    </div>
+
+    <div class="grid-3" id="clientProjectsGrid">
+      <div class="card"><p class="text-sm text-muted">Loading your projects...</p></div>
+    </div>
+  </main>
+
+  <!-- Client Rating Modal -->
+  <div class="arc-modal-backdrop" id="ratingModal">
+    <div class="arc-modal-card" role="dialog" aria-modal="true" aria-labelledby="ratingModalTitle">
+      <div class="arc-modal-head">
+        <div>
+          <span class="eyebrow">Developer feedback</span>
+          <h3 class="mt-1" id="ratingModalTitle">Rate Developer</h3>
+          <p class="text-xs text-muted mt-1" id="ratingModalSub">Share your rating and review for the developer.</p>
+        </div>
+        <button type="button" class="arc-modal-close" id="closeRatingModalBtn" aria-label="Close">✕</button>
+      </div>
+      <form id="ratingForm" class="mt-3">
+        <input type="hidden" id="ratingProjectId" />
+        <div class="mb-3">
+          <label class="field-label">Star rating *</label>
+          <div class="star-picker" id="modalStarPicker">
+            <button type="button" class="star-btn" data-star="1">★</button>
+            <button type="button" class="star-btn" data-star="2">★</button>
+            <button type="button" class="star-btn" data-star="3">★</button>
+            <button type="button" class="star-btn" data-star="4">★</button>
+            <button type="button" class="star-btn" data-star="5">★</button>
+            <span class="text-xs text-muted" id="starLabel" style="margin-left:6px">5 / 5</span>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="field-label" for="ratingComment">Review comment (optional)</label>
+          <textarea class="input" id="ratingComment" placeholder="Share feedback on 3D quality, lighting, and communication..."></textarea>
+        </div>
+        <div class="mb-3 text-xs text-muted">
+          <label class="flex items-center gap-2" style="cursor:pointer">
+            <input type="checkbox" id="ratingMarkComplete" style="accent-color:var(--accent)" />
+            Approve delivery &amp; mark project completed (releases escrow)
+          </label>
+        </div>
+        <div id="ratingBanner" class="alert-banner"></div>
+        <button type="submit" class="btn btn-lavender btn-block" id="submitRatingBtn">Save Rating →</button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>ARC3D</strong> / Client workspace</span>
+      <div class="footer-links">
+        <a href="#">Help center</a>
+        <a href="#">Support</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../js/app.js"></script>
+  <script type="module">
+    import { apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
+
+    const grid = document.getElementById("clientProjectsGrid");
+    const searchInput = document.getElementById("projectSearch");
+    const filterButtons = document.querySelectorAll("#clientProjectFilters .filter-pill");
+    let projects = [];
+    let activeFilter = "all";
+
+    function escapeHtml(v = "") {
+      return String(v)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function fmtRupees(paise = 0) {
+      return `₹${(Number(paise || 0) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    }
+
+    function statusBadge(status = "") {
+      if (status === "completed") return "badge-success";
+      if (status === "in_review") return "badge-purple";
+      if (status === "in_progress" || status === "assigned") return "badge-info";
+      return "badge-neutral";
+    }
+
+    function payBadge(status = "") {
+      if (status === "released" || status === "escrow_funded") return "badge-success";
+      if (status === "initiated") return "badge-warning";
+      return "badge-neutral";
+    }
+
+    function render() {
+      const q = (searchInput?.value || "").trim().toLowerCase();
+      const filtered = projects.filter((p) => {
+        if (activeFilter === "completed" && p.status !== "completed") return false;
+        if (activeFilter === "active" && ["completed", "cancelled"].includes(p.status)) return false;
+        if (!q) return true;
+        return (
+          String(p.title || "").toLowerCase().includes(q) ||
+          String(p.developer_name || "").toLowerCase().includes(q) ||
+          `arc-${p.id}`.includes(q)
+        );
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="card" style="grid-column:1 / -1">
+            <h3>No projects found</h3>
+            <p class="text-sm text-muted mt-1">Start a new 3D brief by choosing a developer and sharing your requirements.</p>
+            <div class="mt-3">
+              <a href="../find-developer.html" class="btn btn-lavender btn-sm">Find a developer →</a>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((p) => {
+        const payLabel = p.paid_paise > 0
+          ? `${fmtRupees(p.paid_paise)} (${p.payment_status})`
+          : (p.payment_status && p.payment_status !== "unpaid" ? p.payment_status : "Unpaid");
+        const ck = p.developer_checklist || {};
+        const renderCheck = (ok, lbl) =>
+          `<div class="check-item ${ok ? "checked" : ""}"><span>${ok ? "☑" : "☐"}</span><span>${lbl}</span></div>`;
+        const ratingLine = p.client_rating
+          ? `<span class="badge badge-warning">★ ${p.client_rating}/5 Rated</span>`
+          : `<span class="text-xs text-dim">Not rated yet</span>`;
+
+        return `
+          <article class="card flex" style="flex-direction:column;justify-content:space-between;gap:14px">
+            <div>
+              <div class="flex-between">
+                <span class="text-xs text-accent" style="font-weight:700">ARC-${p.id}</span>
+                <span class="badge ${statusBadge(p.status)}">${escapeHtml(p.status)}</span>
+              </div>
+              <h3 class="mt-2">${escapeHtml(p.title)}</h3>
+              <div class="text-xs text-muted mt-1">${escapeHtml(p.category || "General 3D")}</div>
+              <p class="text-xs text-muted mt-2" style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(p.description || "")}</p>
+
+              <hr class="divider" />
+              <div class="kv-row" style="padding:4px 0">
+                <span class="text-muted text-xs">Developer</span>
+                <strong class="text-xs">${escapeHtml(p.developer_name || "Unassigned")}</strong>
+              </div>
+              <div class="kv-row" style="padding:4px 0">
+                <span class="text-muted text-xs">Budget</span>
+                <strong class="text-xs">${fmtRupees(p.budget_paise)}</strong>
+              </div>
+              <div class="kv-row" style="padding:4px 0">
+                <span class="text-muted text-xs">Payment</span>
+                <span class="badge ${payBadge(p.payment_status)}">${escapeHtml(payLabel)}</span>
+              </div>
+              <div class="kv-row" style="padding:4px 0">
+                <span class="text-muted text-xs">3D Model</span>
+                <strong class="text-xs">${p.has_3d_model ? escapeHtml(p.latest_model_filename || "Ready") : "Awaiting upload"}</strong>
+              </div>
+              <div class="kv-row" style="padding:4px 0">
+                <span class="text-muted text-xs">Your rating</span>
+                ${ratingLine}
+              </div>
+
+              <div class="checklist-box mt-2">
+                <div class="text-xs" style="font-weight:600;color:var(--text)">Developer checklist</div>
+                ${renderCheck(ck.model_exported, "3D model exported")}
+                ${renderCheck(ck.renders_verified, "Renders & textures verified")}
+                ${renderCheck(ck.ready_for_review, "Ready for client review")}
+              </div>
+            </div>
+
+            <div class="flex gap-2 flex-wrap">
+              <a href="viewer.html?project_id=${p.id}" class="btn btn-lavender btn-sm">${p.has_3d_model ? "View 3D Model ↗" : "Open Viewer"}</a>
+              ${p.developer_id ? `<button type="button" class="btn btn-outline btn-sm" data-rate-id="${p.id}">${p.client_rating ? "Edit Rating ★" : "Rate Developer ★"}</button>` : ""}
+              <a href="../payment.html?project_id=${p.id}" class="btn btn-surface btn-sm">Payment</a>
+              <a href="../share-resources.html?project_id=${p.id}" class="btn btn-surface btn-sm">Resources</a>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      grid.querySelectorAll("[data-rate-id]").forEach((btn) => {
+        btn.addEventListener("click", () => openRatingModal(Number(btn.dataset.rateId)));
+      });
+    }
+
+    const ratingModal = document.getElementById("ratingModal");
+    const ratingForm = document.getElementById("ratingForm");
+    const starBtns = document.querySelectorAll("#modalStarPicker .star-btn");
+    const starLabel = document.getElementById("starLabel");
+    const ratingBanner = document.getElementById("ratingBanner");
+    let chosenStars = 5;
+
+    function paintStars(val) {
+      chosenStars = val;
+      starBtns.forEach((b) => b.classList.toggle("active", Number(b.dataset.star) <= val));
+      starLabel.textContent = `${val} / 5`;
+    }
+
+    starBtns.forEach((b) => b.addEventListener("click", () => paintStars(Number(b.dataset.star))));
+
+    function openRatingModal(pid) {
+      const p = projects.find((x) => x.id === pid);
+      if (!p) return;
+      document.getElementById("ratingProjectId").value = String(p.id);
+      document.getElementById("ratingModalTitle").textContent = `Rate ${p.developer_name || "Developer"}`;
+      document.getElementById("ratingModalSub").textContent = `Project: ${p.title} (ARC-${p.id})`;
+      document.getElementById("ratingComment").value = p.client_review || "";
+      document.getElementById("ratingMarkComplete").checked = p.status === "completed";
+      ratingBanner.className = "alert-banner";
+      ratingBanner.textContent = "";
+      paintStars(p.client_rating || 5);
+      ratingModal.classList.add("open");
+    }
+
+    document.getElementById("closeRatingModalBtn")?.addEventListener("click", () => ratingModal.classList.remove("open"));
+    ratingModal?.addEventListener("click", (e) => {
+      if (e.target === ratingModal) ratingModal.classList.remove("open");
+    });
+
+    ratingForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pid = document.getElementById("ratingProjectId").value;
+      const comment = document.getElementById("ratingComment").value.trim();
+      const mark_completed = document.getElementById("ratingMarkComplete").checked;
+      const submitBtn = document.getElementById("submitRatingBtn");
+      submitBtn.disabled = true;
+      const res = await apiFetch(`/api/client/projects/${encodeURIComponent(pid)}/rating`, {
+        method: "POST",
+        body: JSON.stringify({ rating: chosenStars, comment, mark_completed }),
+      });
+      submitBtn.disabled = false;
+      if (!res.ok || !res.data.project) {
+        ratingBanner.className = "alert-banner error";
+        ratingBanner.textContent = res.data.message || "Could not save rating.";
+        return;
+      }
+      projects = projects.map((x) => (x.id === Number(pid) ? res.data.project : x));
+      ratingModal.classList.remove("open");
+      render();
+    });
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter || "all";
+        render();
+      });
+    });
+    searchInput?.addEventListener("input", render);
+
+    async function init() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
+      if (!user) return;
+
+      const { ok, status, data } = await apiFetch("/api/client/projects");
+      if (status === 401 || status === 403) return;
+      if (!ok) {
+        grid.innerHTML = `<div class="card"><p class="text-sm text-muted">${escapeHtml(data.message || "Could not load projects.")}</p></div>`;
+        return;
+      }
+      projects = Array.isArray(data.projects) ? data.projects : [];
+      render();
+    }
+
+    init();
+  </script>
+</body>
+</html>

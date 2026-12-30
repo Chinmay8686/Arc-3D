@@ -17,7 +17,6 @@
           <a href="clients.html" class="active">👥 Clients</a>
           <a href="developers.html">&lt;/&gt; Developers</a>
           <a href="projects.html">📦 Projects</a>
-          <a href="projects.html#analytics">📈 Analytics</a>
         </nav>
       </div>
       <div class="admin-ops-box">
@@ -28,135 +27,211 @@
 
     <div class="admin-main">
       <header class="admin-topbar">
-        <div>Workspace &nbsp;/&nbsp; <strong style="color:var(--text)">Client details</strong></div>
+        <div>Workspace &nbsp;/&nbsp; <a href="clients.html">Clients</a> &nbsp;/&nbsp; <strong style="color:var(--text)">Profile</strong></div>
         <div class="flex items-center gap-2">
-          <span>07 Dec 2026</span>
-          <span class="badge badge-neutral">Sample data</span>
+          <span class="badge badge-neutral">Live MySQL</span>
+          <span class="avatar-circle" id="userAvatar">A</span>
+          <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
         </div>
       </header>
 
       <main class="admin-content">
-        <div class="flex-between flex-wrap mb-3">
-          <div>
-            <span class="eyebrow">Admin / Clients</span>
-            <h1 class="mt-1" style="font-size:34px">Riya Sharma</h1>
-            <p class="text-sm text-muted mt-1">Review this client's account, projects and invoices.</p>
-          </div>
-          <a href="#invoices" class="btn btn-surface btn-sm">View invoices ↓</a>
-        </div>
+        <div id="stateBanner" class="card mb-3" style="display:none"></div>
 
-        <div class="grid-2">
-          <div class="card">
-            <div class="flex-between">
-              <div>
-                <h3>Client account</h3>
-                <div class="text-xs text-accent mt-1">CL-1001</div>
+        <div id="profileContent">
+          <div class="flex-between flex-wrap mb-3">
+            <div>
+              <span class="eyebrow">Admin / Clients</span>
+              <h1 class="mt-1" style="font-size:34px" id="clientNameHeading">Loading client...</h1>
+              <p class="text-sm text-muted mt-1">Review this client's real account, projects, and invoices from MySQL.</p>
+            </div>
+            <div class="flex gap-2">
+              <a href="clients.html" class="btn btn-outline btn-sm">← Back to clients</a>
+              <a href="#invoices" class="btn btn-surface btn-sm">View invoices ↓</a>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="flex-between">
+                <div>
+                  <h3>Client account</h3>
+                  <div class="text-xs text-accent mt-1" id="clientAccountCode">—</div>
+                </div>
+                <span class="badge badge-neutral" id="clientStatusBadge">Loading</span>
               </div>
-              <span class="badge badge-success">Active</span>
+              <hr class="divider" />
+              <div class="grid-3">
+                <div><div class="text-xs text-dim">Email</div><div class="text-xs mt-1" id="clientEmail">—</div></div>
+                <div><div class="text-xs text-dim">Account role</div><div class="text-xs mt-1" id="clientRole">Client</div></div>
+                <div><div class="text-xs text-dim">Joined</div><div class="text-xs mt-1" id="clientJoined">—</div></div>
+              </div>
             </div>
-            <hr class="divider" />
-            <div class="grid-3">
-              <div><div class="text-xs text-dim">Email</div><div class="text-xs mt-1">riya.sharma@example.com</div></div>
-              <div><div class="text-xs text-dim">Account role</div><div class="text-xs mt-1">Client</div></div>
-              <div><div class="text-xs text-dim">Billing country</div><div class="text-xs mt-1">India</div></div>
+
+            <div class="card">
+              <h3>At a glance</h3>
+              <div class="grid-3 mt-3">
+                <div><div style="font-size:24px;font-weight:700" id="clientProjectsCount">0</div><div class="text-xs text-dim">Projects</div></div>
+                <div><div style="font-size:24px;font-weight:700" id="clientTotalPaid">₹0</div><div class="text-xs text-dim">Total paid</div></div>
+                <div><div style="font-size:24px;font-weight:700" id="clientOpenInvoice">₹0</div><div class="text-xs text-dim">Open invoice</div></div>
+              </div>
+              <p class="text-xs text-muted mt-3" id="clientGlanceNote">Loading payment summary...</p>
             </div>
           </div>
 
-          <div class="card">
-            <h3>At a glance</h3>
-            <div class="grid-3 mt-3">
-              <div><div style="font-size:24px;font-weight:700">3</div><div class="text-xs text-dim">Projects</div></div>
-              <div><div style="font-size:24px;font-weight:700">₹24,779</div><div class="text-xs text-dim">Total paid</div></div>
-              <div><div style="font-size:24px;font-weight:700">₹4,720</div><div class="text-xs text-dim">Open invoice</div></div>
+          <section class="table-card mt-4">
+            <h3>Recent projects</h3>
+            <p class="text-xs text-dim mt-1">Requests and delivery activity</p>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Project</th>
+                    <th>Reference</th>
+                    <th>Developer</th>
+                    <th>Stage</th>
+                    <th>Budget</th>
+                  </tr>
+                </thead>
+                <tbody id="clientProjectsBody">
+                  <tr><td colspan="5" class="text-sm text-muted">Loading projects...</td></tr>
+                </tbody>
+              </table>
             </div>
-            <p class="text-xs mt-3" style="color:var(--warning-fg)">Retail walkthrough has one invoice awaiting payment.</p>
-          </div>
+          </section>
+
+          <section class="table-card mt-4" id="invoices">
+            <h3>Invoices</h3>
+            <p class="text-xs text-dim mt-1">Client charges and payment status</p>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Invoice ID</th>
+                    <th>Project</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Provider</th>
+                  </tr>
+                </thead>
+                <tbody id="clientInvoicesBody">
+                  <tr><td colspan="5" class="text-sm text-muted">Loading invoices...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
-
-        <section class="table-card mt-4">
-          <h3>Recent projects</h3>
-          <p class="text-xs text-dim mt-1">Latest requests and delivery activity</p>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Project</th>
-                  <th>Reference</th>
-                  <th>Developer</th>
-                  <th>Stage</th>
-                  <th>Due / Activity</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Two-storey family villa</strong></td>
-                  <td class="text-muted">ARC-1052</td>
-                  <td>Chinmay Yannawar</td>
-                  <td><span class="badge badge-purple">Awaiting response</span></td>
-                  <td class="text-muted">19 Dec 2026</td>
-                </tr>
-                <tr>
-                  <td><strong>Ceramic product renders</strong></td>
-                  <td class="text-muted">INV-1046</td>
-                  <td class="text-dim">—</td>
-                  <td><span class="badge badge-success">Delivered</span></td>
-                  <td class="text-muted">21 Nov 2026</td>
-                </tr>
-                <tr>
-                  <td><strong>Retail walkthrough</strong></td>
-                  <td class="text-muted">INV-1041</td>
-                  <td class="text-dim">—</td>
-                  <td><span class="badge badge-warning">Awaiting payment</span></td>
-                  <td class="text-muted">11 Nov 2026</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="table-card mt-4" id="invoices">
-          <h3>Invoices</h3>
-          <p class="text-xs text-dim mt-1">Client charges and payment status</p>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Invoice ID</th>
-                  <th>Project</th>
-                  <th>Amount</th>
-                  <th>Status</th>
-                  <th>Invoice date</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>INV-1052</strong></td>
-                  <td class="text-muted">Two-storey family villa</td>
-                  <td>₹15,339</td>
-                  <td><span class="badge badge-success">Paid</span></td>
-                  <td class="text-muted">5 Dec 2026</td>
-                </tr>
-                <tr>
-                  <td><strong>INV-1046</strong></td>
-                  <td class="text-muted">Ceramic product renders</td>
-                  <td>₹9,440</td>
-                  <td><span class="badge badge-success">Paid</span></td>
-                  <td class="text-muted">21 Nov 2026</td>
-                </tr>
-                <tr>
-                  <td><strong>INV-1041</strong></td>
-                  <td class="text-muted">Retail walkthrough</td>
-                  <td>₹4,720</td>
-                  <td><span class="badge badge-warning">Pending</span></td>
-                  <td class="text-muted">11 Nov 2026</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
       </main>
     </div>
   </div>
   <script src="../js/app.js"></script>
+  <script type="module">
+    import { apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
+
+    const params = new URLSearchParams(window.location.search);
+    const clientId = params.get("id");
+    const stateBanner = document.getElementById("stateBanner");
+    const profileContent = document.getElementById("profileContent");
+
+    function escapeHtml(v = "") {
+      return String(v)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function fmtRupees(paise = 0) {
+      return `₹${(Number(paise || 0) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    }
+
+    function showError(title, msg) {
+      profileContent.style.display = "none";
+      stateBanner.style.display = "block";
+      stateBanner.innerHTML = `
+        <h3>${escapeHtml(title)}</h3>
+        <p class="text-sm text-muted mt-1">${escapeHtml(msg)}</p>
+        <div class="mt-3"><a href="clients.html" class="btn btn-lavender btn-sm">← Return to Clients directory</a></div>
+      `;
+    }
+
+    async function init() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: "admin" });
+      if (!user) return;
+
+      if (!clientId) {
+        showError("No client selected", "Choose a client from the Clients directory to inspect their real profile.");
+        return;
+      }
+
+      const { ok, status, data } = await apiFetch(`/api/admin/clients/${encodeURIComponent(clientId)}`);
+      if (status === 401 || status === 403) return;
+      if (!ok || !data.client) {
+        showError("Client not found", data.message || "Could not load this client's profile from MySQL.");
+        return;
+      }
+
+      const c = data.client;
+      const projects = Array.isArray(data.projects) ? data.projects : [];
+      const invoices = Array.isArray(data.invoices) ? data.invoices : [];
+
+      document.getElementById("clientNameHeading").textContent = c.full_name || "Unnamed Client";
+      document.getElementById("clientAccountCode").textContent = c.account_code || `CL-${c.id}`;
+      const badge = document.getElementById("clientStatusBadge");
+      badge.className = c.is_active ? "badge badge-success" : "badge badge-neutral";
+      badge.textContent = c.is_active ? "Active" : "Inactive";
+
+      document.getElementById("clientEmail").textContent = c.email || "—";
+      document.getElementById("clientRole").textContent = c.role || "client";
+      document.getElementById("clientJoined").textContent = fmtDate(c.created_at);
+      document.getElementById("clientProjectsCount").textContent = String(c.projects_count ?? projects.length);
+      document.getElementById("clientTotalPaid").textContent = fmtRupees(c.total_paid_paise);
+      document.getElementById("clientOpenInvoice").textContent = fmtRupees(c.open_invoice_paise);
+      document.getElementById("clientGlanceNote").textContent = c.open_invoice_paise > 0
+        ? `${fmtRupees(c.open_invoice_paise)} currently awaiting payment confirmation.`
+        : "No open unpaid invoices.";
+
+      const projBody = document.getElementById("clientProjectsBody");
+      if (!projects.length) {
+        projBody.innerHTML = `<tr><td colspan="5" class="text-sm text-muted">No projects created by this client yet.</td></tr>`;
+      } else {
+        projBody.innerHTML = projects.map((p) => `
+          <tr>
+            <td><strong>${escapeHtml(p.title)}</strong></td>
+            <td class="text-muted">ARC-${p.id}</td>
+            <td>${escapeHtml(p.developer_name || "Unassigned")}</td>
+            <td><span class="badge badge-purple">${escapeHtml(p.status)}</span></td>
+            <td>${fmtRupees(p.budget_paise)}</td>
+          </tr>
+        `).join("");
+      }
+
+      const invBody = document.getElementById("clientInvoicesBody");
+      if (!invoices.length) {
+        invBody.innerHTML = `<tr><td colspan="5" class="text-sm text-muted">No invoices recorded for this client yet.</td></tr>`;
+      } else {
+        invBody.innerHTML = invoices.map((inv) => {
+          const cls = (inv.status === "released" || inv.status === "escrow_funded") ? "badge-success" : "badge-warning";
+          return `
+            <tr>
+              <td><strong>PAY-${inv.id}</strong></td>
+              <td class="text-muted">${escapeHtml(inv.project_title || `Project #${inv.project_id}`)}</td>
+              <td>${fmtRupees(inv.amount_paise)}</td>
+              <td><span class="badge ${cls}">${escapeHtml(inv.status)}</span></td>
+              <td class="text-muted">${escapeHtml(inv.provider || "gateway")}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    init();
+  </script>
 </body>
 </html>

@@ -17,7 +17,6 @@
           <a href="clients.html">👥 Clients</a>
           <a href="developers.html">&lt;/&gt; Developers</a>
           <a href="projects.html" class="active">📦 Projects</a>
-          <a href="#analytics">📈 Analytics</a>
         </nav>
       </div>
       <div class="admin-ops-box">
@@ -30,41 +29,42 @@
       <header class="admin-topbar">
         <div>Workspace &nbsp;/&nbsp; <strong style="color:var(--text)">Projects</strong></div>
         <div class="flex items-center gap-2">
-          <span id="adminDateLabel">—</span>
-          <span class="badge badge-success" id="adminDataBadge">Live API</span>
+          <span class="badge badge-neutral">Live MySQL</span>
+          <span class="avatar-circle" id="userAvatar">A</span>
+          <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
         </div>
       </header>
 
-      <main class="admin-content" id="analytics">
-        <div id="adminProjNotice" class="api-notice"></div>
-
+      <main class="admin-content">
         <div class="flex-between flex-wrap mb-3">
           <div>
             <span class="eyebrow">Admin / Projects</span>
             <h1 class="mt-1" style="font-size:34px">Projects &amp; payments</h1>
-            <p class="text-sm text-muted mt-1">Monitor projects, 3D model links, and revenue from the Arc3D API.</p>
+            <p class="text-sm text-muted mt-1">Monitor requests, delivery milestones and payment exceptions.</p>
           </div>
-          <div class="flex gap-2">
-            <a href="../viewer.html" class="btn btn-surface btn-sm">3D viewer ↗</a>
-            <button type="button" class="btn btn-lavender btn-sm" id="exportProjCsv">Export CSV ↓</button>
-          </div>
+          <button type="button" class="btn btn-lavender btn-sm" id="adminExportBtn">Export CSV ↓</button>
         </div>
 
-        <div class="grid-3">
+        <div class="grid-4">
+          <div class="card">
+            <div class="text-xs text-muted">Total users</div>
+            <div class="stat-num" id="statUsers">0</div>
+            <div class="text-xs text-dim" id="statRoleSplit">0 clients · 0 developers</div>
+          </div>
           <div class="card">
             <div class="text-xs text-muted">Total projects</div>
-            <div class="stat-num" id="statProjects">—</div>
-            <div class="text-xs text-dim">Fetched from /api/projects</div>
+            <div class="stat-num" id="statProjects">0</div>
+            <div class="text-xs text-dim">Requests and deliveries in database</div>
           </div>
           <div class="card">
-            <div class="text-xs text-muted">Total payments</div>
-            <div class="stat-num" id="statPayments">—</div>
-            <div class="text-xs text-dim">Recorded transactions</div>
+            <div class="text-xs text-muted">Payment records</div>
+            <div class="stat-num" id="statPayments">0</div>
+            <div class="text-xs text-dim" id="statPaymentsSplit">0 active entries</div>
           </div>
           <div class="card">
-            <div class="text-xs text-muted">Total revenue</div>
-            <div class="stat-num" id="statRevenue">—</div>
-            <div class="text-xs text-dim">Paid &amp; settled</div>
+            <div class="text-xs text-muted">Total Payment (Active)</div>
+            <div class="stat-num" id="statActivePaymentTotal">₹0</div>
+            <div class="text-xs text-dim" id="statActivePaymentStatus">Loading status...</div>
           </div>
         </div>
 
@@ -72,12 +72,12 @@
           <div class="flex-between flex-wrap">
             <div>
               <h3>Project ledger</h3>
-              <p class="text-xs text-dim mt-1">Follow projects, packages, and 3D viewer links in one place</p>
+              <p class="text-xs text-dim mt-1">Follow the brief, delivery, charge and payout in one place</p>
             </div>
             <div class="flex gap-2 flex-wrap">
               <div class="search-input-wrap" style="min-width:210px">
                 <span class="search-icon">🔍</span>
-                <input type="text" placeholder="Search by project or ID" data-search-target=".proj-row" style="padding-top:8px;padding-bottom:8px;font-size:12px" />
+                <input type="text" id="adminSearch" placeholder="Search by project or ID" style="padding-top:8px;padding-bottom:8px;font-size:12px" />
               </div>
             </div>
           </div>
@@ -87,94 +87,120 @@
               <thead>
                 <tr>
                   <th>Project</th>
-                  <th>Package</th>
-                  <th>Duration</th>
-                  <th>Price</th>
-                  <th>3D Model</th>
+                  <th>Client</th>
+                  <th>Developer</th>
+                  <th>Stage</th>
+                  <th>Budget</th>
+                  <th>Payment status</th>
                 </tr>
               </thead>
-              <tbody id="projectsBody">
-                <tr><td colspan="5"><div class="skeleton-box" style="height:40px"></div></td></tr>
+              <tbody id="adminProjectsBody">
+                <tr><td colspan="6" class="text-sm text-muted">Loading projects...</td></tr>
               </tbody>
             </table>
           </div>
 
           <div class="pagination-bar">
-            <span id="projectsCount">Loading projects...</span>
+            <span id="adminFooterCount">Showing 0 projects</span>
           </div>
         </section>
       </main>
     </div>
   </div>
-  <script src="../js/api.js"></script>
+
   <script src="../js/app.js"></script>
-  <script>
-    (function () {
-      const api = window.Arc3DApi;
-      const auth = api.requireAuth();
-      if (!auth) return;
+  <script type="module">
+    import { apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
 
-      document.getElementById('adminDateLabel').textContent = api.formatDate(new Date());
-      const notice = document.getElementById('adminProjNotice');
-      const tbody = document.getElementById('projectsBody');
-      const countEl = document.getElementById('projectsCount');
-      let projects = [];
+    const tbody = document.getElementById("adminProjectsBody");
+    const footerCount = document.getElementById("adminFooterCount");
+    const searchInput = document.getElementById("adminSearch");
+    const exportBtn = document.getElementById("adminExportBtn");
+    let projects = [];
 
-      document.getElementById('exportProjCsv').addEventListener('click', () => {
-        if (!projects.length) return;
-        api.exportRowsToCsv(
-          'arc3d-projects.csv',
-          ['ID', 'Title', 'Package', 'Duration', 'Price'],
-          projects.map((p) => [`ARC-${p.pro_id}`, api.getProjectTitle(p), p.pack_name, p.pack_duration, p.pack_price])
-        );
-      });
+    function escapeHtml(v = "") {
+      return String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
 
-      api.projects.list()
-        .then((res) => {
-          projects = (res && res.projects) || [];
-          document.getElementById('statProjects').textContent = String(projects.length);
-          countEl.textContent = `Showing ${projects.length} project${projects.length === 1 ? '' : 's'}`;
-          if (!projects.length) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--text-muted)">No projects created yet.</td></tr>';
-            return;
-          }
-          tbody.innerHTML = projects.map((p) => {
-            const title = api.getProjectTitle(p);
-            const link = api.getProjectModelLink(p);
-            const ext = link ? api.getFileExtension(link.originalName || link.url).replace('.', '').toUpperCase() : '';
-            return `
-              <tr class="proj-row">
-                <td><strong>${api.escapeHtml(title)}</strong><div class="text-xs text-dim">ARC-${api.escapeHtml(p.pro_id)}</div></td>
-                <td><span class="badge badge-purple">${api.escapeHtml(p.pack_name || 'Standard')}</span></td>
-                <td class="text-muted">${api.escapeHtml(p.pack_duration || '—')}</td>
-                <td>${api.formatCurrencyINR(p.pack_price)}</td>
-                <td>
-                  <a href="../viewer.html?projectId=${encodeURIComponent(p.pro_id)}" class="text-accent" style="font-weight:600">
-                    ${ext ? `Preview ${api.escapeHtml(ext)} ↗` : 'Open viewer ↗'}
-                  </a>
-                </td>
-              </tr>
-            `;
-          }).join('');
-        })
-        .catch((err) => {
-          api.showNotice(notice, 'error', err.message || 'Could not load projects.');
-          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">Unable to fetch projects.</td></tr>';
-          countEl.textContent = '0 projects';
-        });
+    function fmtRupees(paise = 0) {
+      return `₹${(Number(paise || 0) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    }
 
-      if (auth.user.role === 'admin') {
-        api.admin.reports()
-          .then((r) => {
-            document.getElementById('statProjects').textContent = String(r.totalProjects ?? projects.length);
-            document.getElementById('statPayments').textContent = String(r.totalPayments ?? 0);
-            document.getElementById('statRevenue').textContent = api.formatCurrencyINR(r.totalRevenue || 0);
-          })
-          .catch(() => {});
-      } else {
-        api.showNotice(notice, 'info', 'Showing projects visible to your account. Admin role unlocks marketplace totals.');
+    function payBadgeClass(status = "") {
+      if (status === "released" || status === "escrow_funded") return "badge-success";
+      if (status === "initiated") return "badge-warning";
+      return "badge-neutral";
+    }
+
+    function renderRows(list) {
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-sm text-muted">No projects found in MySQL.</td></tr>`;
+        footerCount.textContent = "Showing 0 projects";
+        return;
       }
-    })();
+
+      tbody.innerHTML = list.map((p) => `
+        <tr class="proj-row">
+          <td><strong>${escapeHtml(p.title)}</strong><div class="text-xs text-dim">ARC-${p.id}</div></td>
+          <td><a href="client-details.html?id=${p.client_id}" class="text-accent">${escapeHtml(p.client_name || `#${p.client_id}`)}</a></td>
+          <td>${p.developer_id ? `<a href="developer-details.html?id=${p.developer_id}" class="text-accent">${escapeHtml(p.developer_name || `#${p.developer_id}`)}</a>` : '<span class="text-dim">Unassigned</span>'}</td>
+          <td><span class="badge badge-purple">${escapeHtml(p.status)}</span></td>
+          <td>${fmtRupees(p.budget_paise)}</td>
+          <td><span class="badge ${payBadgeClass(p.payment_status)}">${escapeHtml(p.payment_status || "unpaid")}</span></td>
+        </tr>
+      `).join("");
+
+      footerCount.textContent = `Showing ${list.length} ${list.length === 1 ? "project" : "projects"}`;
+    }
+
+    searchInput?.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) return renderRows(projects);
+      renderRows(projects.filter((p) =>
+        String(p.title || "").toLowerCase().includes(q) || `arc-${p.id}`.includes(q)
+      ));
+    });
+
+    exportBtn?.addEventListener("click", () => {
+      const header = "id,title,client_id,developer_id,budget_inr,status,payment_status\n";
+      const lines = projects.map((p) => `${p.id},"${String(p.title || "").replaceAll('"', '""')}",${p.client_id},${p.developer_id ?? ""},${(Number(p.budget_paise || 0) / 100).toFixed(2)},${p.status},${p.payment_status || "unpaid"}`);
+      const blob = new Blob([header + lines.join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "arc3d-admin-projects.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function loadAdmin() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: "admin" });
+      if (!user) return;
+
+      const [ovRes, projRes] = await Promise.all([
+        apiFetch("/api/admin/overview"),
+        apiFetch("/api/admin/projects"),
+      ]);
+      if (ovRes.status === 401 || ovRes.status === 403 || projRes.status === 401 || projRes.status === 403) return;
+
+      if (ovRes.ok && ovRes.data.counts) {
+        const c = ovRes.data.counts;
+        const ps = ovRes.data.payments_summary || {};
+        document.getElementById("statUsers").textContent = String(c.users ?? 0);
+        document.getElementById("statRoleSplit").textContent = `${c.clients ?? 0} clients · ${c.developers ?? 0} developers`;
+        document.getElementById("statProjects").textContent = String(c.projects ?? 0);
+        document.getElementById("statPayments").textContent = String(c.payments ?? 0);
+        document.getElementById("statPaymentsSplit").textContent = `${ps.active_count ?? 0} active payment(s)`;
+        document.getElementById("statActivePaymentTotal").textContent = fmtRupees(ps.total_payment_active_paise ?? 0);
+        document.getElementById("statActivePaymentStatus").textContent =
+          `Settled: ${fmtRupees(ps.settled_paise ?? 0)} · Pending: ${fmtRupees(ps.pending_paise ?? 0)}`;
+      }
+
+      projects = projRes.ok && Array.isArray(projRes.data.projects) ? projRes.data.projects : [];
+      renderRows(projects);
+    }
+
+    loadAdmin();
   </script>
 </body>
 </html>
