@@ -12,13 +12,13 @@
       <a href="index.html" class="brand">ARC<span>3D</span></a>
       <nav class="nav-center">
         <a href="find-developer.html" class="nav-link">New project</a>
-        <a href="project-description.html" class="nav-link">My projects</a>
-        <a href="viewer.html" class="nav-link">3D viewer</a>
+        <a href="client/my-project.html" class="nav-link">My projects</a>
         <a href="client-payment-history.html" class="nav-link active">Payments</a>
       </nav>
       <div class="nav-right">
         <span class="workspace-pill">Client workspace</span>
-        <span class="avatar-circle">RS</span>
+        <span class="avatar-circle" id="userAvatar">C</span>
+        <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
       </div>
     </div>
   </header>
@@ -30,23 +30,21 @@
       <p>Track project charges, check payment status, and find your invoices.</p>
     </div>
 
-    <div id="paymentNotice" class="api-notice"></div>
-
     <div class="grid-3">
       <div class="card">
         <div class="text-xs text-muted">Total paid</div>
-        <div class="stat-num" id="statTotalPaid">—</div>
+        <div class="stat-num" id="totalPaidStat">₹0</div>
         <div class="text-xs text-dim">Across completed payments</div>
       </div>
       <div class="card">
         <div class="text-xs text-muted">Paid invoices</div>
-        <div class="stat-num" id="statPaidCount">—</div>
-        <div class="text-xs text-dim">Confirmed transactions</div>
+        <div class="stat-num" id="paidCountStat">0</div>
+        <div class="text-xs text-dim">Ready to download</div>
       </div>
       <div class="card">
         <div class="text-xs text-muted">Payment pending</div>
-        <div class="stat-num" id="statPendingAmt">—</div>
-        <div class="text-xs text-dim" id="statPendingSub">Awaiting payment</div>
+        <div class="stat-num" id="pendingAmountStat">₹0</div>
+        <div class="text-xs text-dim" id="pendingSubStat">0 invoices awaiting payment</div>
       </div>
     </div>
 
@@ -54,6 +52,8 @@
       <div class="flex-between flex-wrap">
         <h3>Transactions</h3>
         <div class="flex gap-2 flex-wrap">
+          <button type="button" class="btn btn-surface btn-sm" id="statusFilterBtn">All statuses ▾</button>
+          <button type="button" class="btn btn-surface btn-sm">Last 90 days ▾</button>
           <button type="button" class="btn btn-outline btn-sm" id="exportCsvBtn">Export CSV ↓</button>
         </div>
       </div>
@@ -63,18 +63,19 @@
           <thead>
             <tr>
               <th>Invoice</th>
-              <th>Date</th>
+              <th>Project</th>
+              <th>Provider</th>
               <th>Amount</th>
               <th>Status</th>
-              <th>Action</th>
+              <th>Receipt</th>
             </tr>
           </thead>
-          <tbody id="paymentsTableBody">
-            <tr><td colspan="5"><div class="skeleton-box" style="height:40px"></div></td></tr>
+          <tbody id="clientPaymentsBody">
+            <tr><td colspan="6" class="text-sm text-muted">Loading payments...</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="text-xs text-dim mt-3" id="paymentsCount">Loading transactions...</div>
+      <div class="text-xs text-dim mt-3" id="txCountLabel">Loading...</div>
     </section>
   </main>
 
@@ -87,69 +88,105 @@
       </div>
     </div>
   </footer>
-  <script src="js/api.js"></script>
+
   <script src="js/app.js"></script>
-  <script>
-    (function () {
-      const api = window.Arc3DApi;
-      if (!api.requireAuth()) return;
+  <script type="module">
+    import { apiFetch, hydrateWorkspaceHeader } from "./js/api.js";
 
-      const notice = document.getElementById('paymentNotice');
-      const tbody = document.getElementById('paymentsTableBody');
-      const countEl = document.getElementById('paymentsCount');
-      let loadedPayments = [];
+    const tbody = document.getElementById("clientPaymentsBody");
+    const countLabel = document.getElementById("txCountLabel");
+    const totalPaidStat = document.getElementById("totalPaidStat");
+    const paidCountStat = document.getElementById("paidCountStat");
+    const pendingAmountStat = document.getElementById("pendingAmountStat");
+    const pendingSubStat = document.getElementById("pendingSubStat");
+    const statusFilterBtn = document.getElementById("statusFilterBtn");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
 
-      function renderPayments(rows) {
-        const paid = rows.filter((p) => ['Paid', 'Settled'].includes(p.pay_status));
-        const pending = rows.filter((p) => !['Paid', 'Settled'].includes(p.pay_status));
-        const totalPaid = paid.reduce((s, p) => s + Number(p.pay_amt || 0), 0);
-        const totalPending = pending.reduce((s, p) => s + Number(p.pay_amt || 0), 0);
+    let allRows = [];
+    let statusFilter = "all";
+    const filters = ["all", "escrow_funded", "released", "initiated"];
 
-        document.getElementById('statTotalPaid').textContent = api.formatCurrencyINR(totalPaid);
-        document.getElementById('statPaidCount').textContent = String(paid.length);
-        document.getElementById('statPendingAmt').textContent = api.formatCurrencyINR(totalPending);
-        document.getElementById('statPendingSub').textContent = `${pending.length} invoice${pending.length === 1 ? '' : 's'} awaiting payment`;
-        countEl.textContent = `Showing ${rows.length} transaction${rows.length === 1 ? '' : 's'}`;
+    function escapeHtml(v = "") {
+      return String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
 
-        if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:28px;color:var(--text-muted)">No payments recorded yet.</td></tr>';
-          return;
-        }
+    function fmtRupees(paise = 0) {
+      return `₹${(Number(paise || 0) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    }
 
-        tbody.innerHTML = rows.map((p) => {
-          const isPaid = ['Paid', 'Settled'].includes(p.pay_status);
-          return `
-            <tr>
-              <td><strong>INV-${api.escapeHtml(p.pay_id)}</strong></td>
-              <td class="text-muted">${api.formatDate(p.pay_date)}</td>
-              <td>${api.formatCurrencyINR(p.pay_amt)}</td>
-              <td><span class="badge ${isPaid ? 'badge-success' : 'badge-warning'}">${api.escapeHtml(p.pay_status)}</span></td>
-              <td>${isPaid ? '<span class="text-xs text-muted">Confirmed</span>' : '<a href="payment.html" class="text-accent" style="font-weight:600">Pay now ↗</a>'}</td>
-            </tr>
-          `;
-        }).join('');
+    function badgeClass(status = "") {
+      if (status === "released" || status === "escrow_funded" || status === "paid") return "badge-success";
+      if (status === "failed") return "badge-warning";
+      return "badge-warning";
+    }
+
+    function render() {
+      const paidRows = allRows.filter((r) => ["released", "escrow_funded", "paid"].includes(r.status));
+      const pendingRows = allRows.filter((r) => !["released", "escrow_funded", "paid", "refunded"].includes(r.status));
+
+      const totalPaidPaise = paidRows.reduce((sum, r) => sum + Number(r.amount_paise || 0), 0);
+      const pendingPaise = pendingRows.reduce((sum, r) => sum + Number(r.amount_paise || 0), 0);
+
+      totalPaidStat.textContent = fmtRupees(totalPaidPaise);
+      paidCountStat.textContent = String(paidRows.length);
+      pendingAmountStat.textContent = fmtRupees(pendingPaise);
+      pendingSubStat.textContent = `${pendingRows.length} ${pendingRows.length === 1 ? "invoice" : "invoices"} awaiting payment`;
+
+      const filtered = statusFilter === "all"
+        ? allRows
+        : allRows.filter((r) => r.status === statusFilter);
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-sm text-muted">No payments found in MySQL.</td></tr>`;
+        countLabel.textContent = "Showing 0 transactions";
+        return;
       }
 
-      document.getElementById('exportCsvBtn').addEventListener('click', () => {
-        if (!loadedPayments.length) return;
-        api.exportRowsToCsv(
-          'arc3d-client-payments.csv',
-          ['Invoice', 'Date', 'Amount', 'Status'],
-          loadedPayments.map((p) => [`INV-${p.pay_id}`, p.pay_date, p.pay_amt, p.pay_status])
-        );
-      });
+      tbody.innerHTML = filtered.map((pay) => `
+        <tr>
+          <td><strong>PAY-${pay.id}</strong></td>
+          <td>Project #${pay.project_id} · ${escapeHtml(pay.milestone_label || "Milestone")}</td>
+          <td class="text-muted">${escapeHtml(pay.provider || "gateway")}</td>
+          <td>${fmtRupees(pay.amount_paise)}</td>
+          <td><span class="badge ${badgeClass(pay.status)}">${escapeHtml(pay.status)}</span></td>
+          <td><a href="payment.html?project_id=${pay.project_id}" class="text-accent" style="font-weight:600">View ↗</a></td>
+        </tr>
+      `).join("");
 
-      api.payments.list()
-        .then((data) => {
-          loadedPayments = (data && data.payments) || [];
-          renderPayments(loadedPayments);
-        })
-        .catch((err) => {
-          api.showNotice(notice, 'error', err.message || 'Could not load payment history.');
-          countEl.textContent = '0 transactions';
-          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">Unable to fetch transactions.</td></tr>';
-        });
-    })();
+      countLabel.textContent = `Showing ${filtered.length} ${filtered.length === 1 ? "transaction" : "transactions"}`;
+    }
+
+    statusFilterBtn?.addEventListener("click", () => {
+      const idx = filters.indexOf(statusFilter);
+      statusFilter = filters[(idx + 1) % filters.length];
+      statusFilterBtn.textContent = `${statusFilter === "all" ? "All statuses" : statusFilter} ▾`;
+      render();
+    });
+
+    exportCsvBtn?.addEventListener("click", () => {
+      const header = "id,project_id,milestone_label,amount_inr,provider,status\n";
+      const lines = allRows.map((r) =>
+        `${r.id},${r.project_id},"${String(r.milestone_label || "").replaceAll('"', '""')}",${(Number(r.amount_paise || 0) / 100).toFixed(2)},${r.provider},${r.status}`
+      );
+      const blob = new Blob([header + lines.join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "arc3d-client-payments.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function load() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
+      if (!user) return;
+      const { ok, status, data } = await apiFetch("/api/client/payments");
+      if (status === 401 || status === 403) return;
+      allRows = ok && Array.isArray(data.payments) ? data.payments : [];
+      render();
+    }
+
+    load();
   </script>
 </body>
 </html>
