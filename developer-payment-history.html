@@ -12,13 +12,13 @@
       <a href="index.html" class="brand">ARC<span>3D</span></a>
       <nav class="nav-center">
         <a href="project-requests.html" class="nav-link">Project requests</a>
-        <a href="upload-project.html" class="nav-link">My projects</a>
-        <a href="viewer.html" class="nav-link">3D viewer</a>
+        <a href="developer/my-project.html" class="nav-link">My projects</a>
         <a href="developer-payment-history.html" class="nav-link active">Earnings</a>
       </nav>
       <div class="nav-right">
         <span class="workspace-pill">Developer workspace</span>
-        <span class="avatar-circle">CY</span>
+        <span class="avatar-circle" id="userAvatar">D</span>
+        <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
       </div>
     </div>
   </header>
@@ -30,23 +30,21 @@
       <p>Track released payouts and see which deliveries are still awaiting client approval.</p>
     </div>
 
-    <div id="devPayNotice" class="api-notice"></div>
-
     <div class="grid-3">
       <div class="card">
         <div class="text-xs text-muted">Paid out</div>
-        <div class="stat-num" id="devPaidAmt">—</div>
+        <div class="stat-num" id="paidOutStat">₹0</div>
         <div class="text-xs text-dim">Across completed payouts</div>
       </div>
       <div class="card">
         <div class="text-xs text-muted">Awaiting approval</div>
-        <div class="stat-num" id="devPendingAmt">—</div>
-        <div class="text-xs text-dim" id="devPendingSub">Pending release</div>
+        <div class="stat-num" id="awaitingStat">₹0</div>
+        <div class="text-xs text-dim" id="awaitingSubStat">0 projects awaiting approval</div>
       </div>
       <div class="card">
         <div class="text-xs text-muted">Paid payouts</div>
-        <div class="stat-num" id="devPaidCount">—</div>
-        <div class="text-xs text-dim">Recorded transactions</div>
+        <div class="stat-num" id="payoutCountStat">0</div>
+        <div class="text-xs text-dim">Statements available to download</div>
       </div>
     </div>
 
@@ -54,7 +52,9 @@
       <div class="flex-between flex-wrap">
         <h3>Payouts</h3>
         <div class="flex gap-2 flex-wrap">
-          <button type="button" class="btn btn-outline btn-sm" id="exportDevCsvBtn">Export CSV ↓</button>
+          <button type="button" class="btn btn-surface btn-sm" id="devFilterBtn">All statuses ▾</button>
+          <button type="button" class="btn btn-surface btn-sm">Last 90 days ▾</button>
+          <button type="button" class="btn btn-outline btn-sm" id="devExportBtn">Export CSV ↓</button>
         </div>
       </div>
 
@@ -63,17 +63,19 @@
           <thead>
             <tr>
               <th>Payout</th>
-              <th>Date</th>
+              <th>Project</th>
+              <th>Milestone</th>
               <th>Net payout</th>
               <th>Status</th>
+              <th>Statement</th>
             </tr>
           </thead>
           <tbody id="devPaymentsBody">
-            <tr><td colspan="4"><div class="skeleton-box" style="height:40px"></div></td></tr>
+            <tr><td colspan="6" class="text-sm text-muted">Loading payouts...</td></tr>
           </tbody>
         </table>
       </div>
-      <div class="text-xs text-dim mt-3" id="devPaymentsCount">Loading payouts...</div>
+      <div class="text-xs text-dim mt-3" id="payoutCountLabel">Loading...</div>
     </section>
   </main>
 
@@ -86,64 +88,93 @@
       </div>
     </div>
   </footer>
-  <script src="js/api.js"></script>
+
   <script src="js/app.js"></script>
-  <script>
-    (function () {
-      const api = window.Arc3DApi;
-      if (!api.requireAuth()) return;
+  <script type="module">
+    import { apiFetch, hydrateWorkspaceHeader } from "./js/api.js";
 
-      const notice = document.getElementById('devPayNotice');
-      const tbody = document.getElementById('devPaymentsBody');
-      const countEl = document.getElementById('devPaymentsCount');
-      let loadedPayments = [];
+    const tbody = document.getElementById("devPaymentsBody");
+    const countLabel = document.getElementById("payoutCountLabel");
+    const paidOutStat = document.getElementById("paidOutStat");
+    const awaitingStat = document.getElementById("awaitingStat");
+    const awaitingSubStat = document.getElementById("awaitingSubStat");
+    const payoutCountStat = document.getElementById("payoutCountStat");
+    const filterBtn = document.getElementById("devFilterBtn");
+    const exportBtn = document.getElementById("devExportBtn");
 
-      function render(rows) {
-        const paid = rows.filter((p) => ['Paid', 'Settled'].includes(p.pay_status));
-        const pending = rows.filter((p) => !['Paid', 'Settled'].includes(p.pay_status));
-        document.getElementById('devPaidAmt').textContent = api.formatCurrencyINR(paid.reduce((s, p) => s + Number(p.pay_amt || 0), 0));
-        document.getElementById('devPendingAmt').textContent = api.formatCurrencyINR(pending.reduce((s, p) => s + Number(p.pay_amt || 0), 0));
-        document.getElementById('devPendingSub').textContent = `${pending.length} pending payout${pending.length === 1 ? '' : 's'}`;
-        document.getElementById('devPaidCount').textContent = String(paid.length);
-        countEl.textContent = `Showing ${rows.length} payout${rows.length === 1 ? '' : 's'}`;
+    let rows = [];
+    let currentFilter = "all";
+    const filters = ["all", "released", "escrow_funded", "initiated"];
 
-        if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:28px;color:var(--text-muted)">No payouts recorded yet.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = rows.map((p) => {
-          const isPaid = ['Paid', 'Settled'].includes(p.pay_status);
-          return `
-            <tr>
-              <td><strong>PO-${api.escapeHtml(p.pay_id)}</strong></td>
-              <td class="text-muted">${api.formatDate(p.pay_date)}</td>
-              <td>${api.formatCurrencyINR(p.pay_amt)}</td>
-              <td><span class="badge ${isPaid ? 'badge-success' : 'badge-warning'}">${api.escapeHtml(p.pay_status)}</span></td>
-            </tr>
-          `;
-        }).join('');
+    function escapeHtml(v = "") {
+      return String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    }
+
+    function fmtRupees(paise = 0) {
+      return `₹${(Number(paise || 0) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+    }
+
+    function render() {
+      const released = rows.filter((r) => r.status === "released");
+      const awaiting = rows.filter((r) => r.status === "escrow_funded" || r.status === "initiated");
+
+      paidOutStat.textContent = fmtRupees(released.reduce((s, r) => s + Number(r.amount_paise || 0), 0));
+      awaitingStat.textContent = fmtRupees(awaiting.reduce((s, r) => s + Number(r.amount_paise || 0), 0));
+      awaitingSubStat.textContent = `${awaiting.length} ${awaiting.length === 1 ? "project" : "projects"} awaiting approval`;
+      payoutCountStat.textContent = String(released.length);
+
+      const visible = currentFilter === "all" ? rows : rows.filter((r) => r.status === currentFilter);
+      if (!visible.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-sm text-muted">No payouts found in MySQL.</td></tr>`;
+        countLabel.textContent = "Showing 0 payouts";
+        return;
       }
 
-      document.getElementById('exportDevCsvBtn').addEventListener('click', () => {
-        if (!loadedPayments.length) return;
-        api.exportRowsToCsv(
-          'arc3d-developer-payouts.csv',
-          ['Payout', 'Date', 'Amount', 'Status'],
-          loadedPayments.map((p) => [`PO-${p.pay_id}`, p.pay_date, p.pay_amt, p.pay_status])
-        );
-      });
+      tbody.innerHTML = visible.map((pay) => {
+        const cls = pay.status === "released" ? "badge-success" : "badge-warning";
+        return `
+          <tr>
+            <td><strong>PO-${pay.id}</strong></td>
+            <td>Project #${pay.project_id}</td>
+            <td class="text-muted">${escapeHtml(pay.milestone_label || "Milestone")}</td>
+            <td>${fmtRupees(pay.amount_paise)}</td>
+            <td><span class="badge ${cls}">${escapeHtml(pay.status)}</span></td>
+            <td><a href="developer/viewer.html?project_id=${pay.project_id}" class="text-accent" style="font-weight:600">View project ↗</a></td>
+          </tr>
+        `;
+      }).join("");
 
-      api.payments.list()
-        .then((data) => {
-          loadedPayments = (data && data.payments) || [];
-          render(loadedPayments);
-        })
-        .catch((err) => {
-          api.showNotice(notice, 'error', err.message || 'Could not load payout history.');
-          countEl.textContent = '0 payouts';
-          tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted)">Unable to load payouts.</td></tr>';
-        });
-    })();
+      countLabel.textContent = `Showing ${visible.length} ${visible.length === 1 ? "payout" : "payouts"}`;
+    }
+
+    filterBtn?.addEventListener("click", () => {
+      currentFilter = filters[(filters.indexOf(currentFilter) + 1) % filters.length];
+      filterBtn.textContent = `${currentFilter === "all" ? "All statuses" : currentFilter} ▾`;
+      render();
+    });
+
+    exportBtn?.addEventListener("click", () => {
+      const header = "id,project_id,milestone_label,amount_inr,status\n";
+      const lines = rows.map((r) => `${r.id},${r.project_id},"${r.milestone_label || ""}",${(Number(r.amount_paise || 0) / 100).toFixed(2)},${r.status}`);
+      const blob = new Blob([header + lines.join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "arc3d-developer-payouts.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    async function load() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] });
+      if (!user) return;
+      const { ok, status, data } = await apiFetch("/api/developer/payments");
+      if (status === 401 || status === 403) return;
+      rows = ok && Array.isArray(data.payments) ? data.payments : [];
+      render();
+    }
+
+    load();
   </script>
 </body>
 </html>
