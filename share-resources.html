@@ -12,13 +12,13 @@
       <a href="index.html" class="brand">ARC<span>3D</span></a>
       <nav class="nav-center">
         <a href="find-developer.html" class="nav-link active">New project</a>
-        <a href="project-description.html" class="nav-link">My projects</a>
-        <a href="viewer.html" class="nav-link">3D viewer</a>
+        <a href="client/my-project.html" class="nav-link">My projects</a>
         <a href="client-payment-history.html" class="nav-link">Payments</a>
       </nav>
       <div class="nav-right">
         <span class="workspace-pill">Client workspace</span>
-        <span class="avatar-circle">RS</span>
+        <span class="avatar-circle" id="userAvatar">C</span>
+        <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
       </div>
     </div>
   </header>
@@ -30,11 +30,12 @@
       <p>Add reference files so your developer can get started. You can share more later.</p>
     </div>
 
-    <div class="stepper-4">
+    <div class="stepper-5">
       <a href="find-developer.html" class="step-card done"><span class="step-badge">✓</span><span>Developer</span></a>
-      <a href="project-description.html" class="step-card done"><span class="step-badge">✓</span><span>Project brief</span></a>
+      <a href="project-description.html" class="step-card done" id="stepBrief"><span class="step-badge">✓</span><span>Project brief</span></a>
       <a href="share-resources.html" class="step-card active"><span class="step-badge">03</span><span>Resources</span></a>
-      <a href="payment.html" class="step-card"><span class="step-badge">04</span><span>Payment</span></a>
+      <a href="client/viewer.html" class="step-card" id="stepViewer"><span class="step-badge">04</span><span>3D Viewer</span></a>
+      <a href="payment.html" class="step-card" id="stepPayment"><span class="step-badge">05</span><span>Payment</span></a>
     </div>
 
     <div class="split-main">
@@ -44,23 +45,13 @@
         <div class="dropzone mt-3" id="dropzoneBox">
           <div style="font-size:20px;color:var(--text-muted)">↑</div>
           <h4 class="mt-2">Drag files here or browse</h4>
-          <p class="text-xs text-dim mt-1">GLB, GLTF, OBJ, FBX, BLEND, STL, ZIP, JPG, PNG, or WEBP · up to 200 MB</p>
-          <button type="button" class="btn btn-surface btn-sm mt-3">Browse files</button>
-          <input type="file" id="fileInput" accept=".glb,.gltf,.obj,.fbx,.blend,.stl,.zip,.png,.jpg,.jpeg,.webp" style="display:none" />
+          <p class="text-xs text-dim mt-1">GLB, GLTF, ZIP, BLEND, FBX · up to 250 MB each</p>
+          <button type="button" class="btn btn-surface btn-sm mt-3" id="browseBtn">Browse files</button>
+          <input type="file" id="fileInput" multiple style="display:none" />
         </div>
 
         <div class="flex mt-3" style="flex-direction:column;gap:8px" id="fileRowsList"></div>
-
-        <div class="upload-progress-wrap" id="uploadProgressWrap">
-          <div class="flex-between text-xs text-muted mb-2">
-            <span>Uploading reference file...</span>
-            <span id="uploadProgressText">0%</span>
-          </div>
-          <div class="viewer-progress-track" style="width:100%">
-            <div class="viewer-progress-fill" id="uploadProgressFill"></div>
-          </div>
-        </div>
-        <div id="resourceNotice" class="api-notice mt-3"></div>
+        <p class="text-xs text-muted mt-2" id="uploadStatus"></p>
 
         <div class="mt-3">
           <label class="field-label">Other formats you can share</label>
@@ -83,8 +74,11 @@
       <aside class="flex" style="flex-direction:column;gap:16px">
         <div class="card-lavender">
           <span class="eyebrow-dark">Preferred developer</span>
-          <h3 class="mt-2" style="font-size:21px" id="resDevName">Selected developer</h3>
-          <div class="text-xs text-muted mt-1" id="resDevInfo">From Step 01</div>
+          <h3 class="mt-2" style="font-size:21px" id="selectedDevName">Assigned specialist</h3>
+          <div class="text-xs text-muted mt-1" id="selectedDevSpec">3D Modeling</div>
+          <div class="flex gap-2 mt-2 flex-wrap">
+            <span class="badge badge-lavender-dark" id="selectedDevRating">★ 0.0 rating</span>
+          </div>
           <div class="mt-3">
             <a href="find-developer.html" class="btn btn-plum btn-sm">Change developer ↗</a>
           </div>
@@ -92,15 +86,15 @@
 
         <div class="card">
           <span class="eyebrow">Project snapshot</span>
-          <h4 class="mt-2" style="font-size:17px" id="resProjName">Untitled project</h4>
-          <p class="text-xs text-muted mt-1" id="resProjMeta">Architectural visualization</p>
+          <h4 class="mt-2" style="font-size:17px" id="snapshotTitle">Your 3D Project</h4>
+          <p class="text-xs text-muted mt-1" id="snapshotMeta">Save your project brief to attach resources</p>
         </div>
       </aside>
     </div>
 
     <div class="flex-between mt-4">
-      <a href="project-description.html" class="btn btn-outline">← Back to project brief</a>
-      <button type="button" class="btn btn-lavender" id="createAndContinueBtn">Create project &amp; continue to payment →</button>
+      <a href="project-description.html" class="btn btn-outline" id="backBriefBtn">← Back to project brief</a>
+      <a href="client/viewer.html" class="btn btn-lavender" id="continueViewerBtn">Continue to 3D viewer →</a>
     </div>
   </main>
 
@@ -113,100 +107,119 @@
       </div>
     </div>
   </footer>
-  <script src="js/api.js"></script>
+
   <script src="js/app.js"></script>
-  <script>
-    (function () {
-      const api = window.Arc3DApi;
-      if (!api.requireAuth()) return;
+  <script type="module">
+    import { API_BASE, apiFetch, hydrateWorkspaceHeader } from "./js/api.js";
 
-      const draft = api.getDraft();
-      const notice = document.getElementById('resourceNotice');
-      const progressWrap = document.getElementById('uploadProgressWrap');
-      const progressFill = document.getElementById('uploadProgressFill');
-      const progressText = document.getElementById('uploadProgressText');
-      const submitBtn = document.getElementById('createAndContinueBtn');
+    const params = new URLSearchParams(window.location.search);
+    const projectId = params.get("project_id") || sessionStorage.getItem("arc3d_active_project_id");
+    const dropzone = document.getElementById("dropzoneBox");
+    const browseBtn = document.getElementById("browseBtn");
+    const fileInput = document.getElementById("fileInput");
+    const rowsList = document.getElementById("fileRowsList");
+    const statusEl = document.getElementById("uploadStatus");
+    const snapshotTitle = document.getElementById("snapshotTitle");
+    const snapshotMeta = document.getElementById("snapshotMeta");
+    const continueViewerBtn = document.getElementById("continueViewerBtn");
 
-      if (draft.developer) {
-        document.getElementById('resDevName').textContent = draft.developer.full_name || 'Selected developer';
-        document.getElementById('resDevInfo').textContent = draft.developer.dev_info || draft.developer.email || '';
+    if (projectId) {
+      sessionStorage.setItem("arc3d_active_project_id", String(projectId));
+      const q = `?project_id=${encodeURIComponent(projectId)}`;
+      if (continueViewerBtn) continueViewerBtn.href = `client/viewer.html${q}`;
+      document.getElementById("backBriefBtn").href = `project-description.html${q}`;
+      document.getElementById("stepBrief").href = `project-description.html${q}`;
+      document.getElementById("stepViewer").href = `client/viewer.html${q}`;
+      document.getElementById("stepPayment").href = `payment.html${q}`;
+    }
+
+    const savedTitle = sessionStorage.getItem("arc3d_active_project_title");
+    if (savedTitle && snapshotTitle) snapshotTitle.textContent = savedTitle;
+
+    function appendRow(name, sizeBytes, stateText) {
+      const row = document.createElement("div");
+      row.className = "file-row";
+      row.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="text-sm">📄</span>
+          <strong class="text-sm">${name}</strong>
+          <span class="text-xs text-muted">${(sizeBytes / (1024 * 1024)).toFixed(2)} MB · ${stateText}</span>
+        </div>
+      `;
+      rowsList.appendChild(row);
+      return row;
+    }
+
+    async function loadProjectSnapshot() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
+      if (!user || !projectId) return;
+
+      const [projRes, filesRes] = await Promise.all([
+        apiFetch(`/api/client/projects/${encodeURIComponent(projectId)}`),
+        apiFetch(`/api/projects/${encodeURIComponent(projectId)}/files`),
+      ]);
+      if (projRes.ok && projRes.data.project) {
+        const p = projRes.data.project;
+        snapshotTitle.textContent = p.title;
+        snapshotMeta.textContent = `${p.category || "3D Brief"} · Status: ${p.status}`;
+        if (p.developer_name) {
+          document.getElementById("selectedDevName").textContent = p.developer_name;
+          document.getElementById("selectedDevSpec").textContent = p.developer_specialization || "3D Modeling";
+          document.getElementById("selectedDevRating").textContent = `★ ${Number(p.developer_rating || 0).toFixed(1)} rating`;
+        }
       }
-      if (draft.name) document.getElementById('resProjName').textContent = draft.name;
-      const metaParts = [draft.modelType, draft.neededBy ? `Due ${draft.neededBy}` : ''].filter(Boolean);
-      if (metaParts.length) document.getElementById('resProjMeta').textContent = metaParts.join(' · ');
+      if (filesRes.ok && Array.isArray(filesRes.data.files)) {
+        rowsList.innerHTML = "";
+        filesRes.data.files.forEach((f) => appendRow(f.original_filename, f.file_size_bytes, "Uploaded"));
+      }
+    }
 
-      submitBtn.addEventListener('click', async () => {
-        api.showNotice(notice, '', '');
-        const currentDraft = api.getDraft();
-        if (!currentDraft.dev_id) {
-          api.showNotice(notice, 'warning', 'Please select a developer in Step 01 first.');
-          return;
-        }
-        if (!currentDraft.pack_id) {
-          api.showNotice(notice, 'warning', 'Please select a package in Step 02 first.');
-          return;
-        }
+    async function uploadFiles(files) {
+      if (!projectId) {
+        statusEl.textContent = "Save your project brief in Step 02 first so a project_id exists.";
+        return;
+      }
 
-        const selected = window.Arc3DSelectedFiles || [];
-        const fileToUpload = selected.length ? selected[selected.length - 1].file : null;
-        if (fileToUpload) {
-          const ext = api.getFileExtension(fileToUpload.name);
-          if (!api.ALLOWED_UPLOAD_EXTS.includes(ext)) {
-            api.showNotice(notice, 'error', `Unsupported file type (${ext || 'unknown'}). Allowed: ${api.ALLOWED_UPLOAD_EXTS.join(', ')}`);
-            return;
-          }
-          if (fileToUpload.size > 200 * 1024 * 1024) {
-            api.showNotice(notice, 'error', 'File exceeds the 200 MB upload limit.');
-            return;
-          }
+      for (const file of files) {
+        const row = appendRow(file.name, file.size, "Requesting URL...");
+        const initRes = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/upload-url`, {
+          method: "POST",
+          body: JSON.stringify({ filename: file.name, size_bytes: file.size }),
+        });
+        if (initRes.status === 401 || initRes.status === 403) return;
+        if (!initRes.ok) {
+          row.querySelector("span.text-muted").textContent = initRes.data.message || "Rejected";
+          continue;
         }
 
-        const notes = document.getElementById('devNotes').value.trim();
-        const combinedInfo = [currentDraft.name, currentDraft.description, notes].filter(Boolean).join(' — ');
-
-        const formData = new FormData();
-        formData.append('pro_info', combinedInfo);
-        formData.append('pack_id', String(currentDraft.pack_id));
-        formData.append('dev_id', String(currentDraft.dev_id));
-        if (fileToUpload) {
-          formData.append('file', fileToUpload);
+        const { file_id, mode, upload_url } = initRes.data;
+        const putUrl = upload_url.startsWith("http") ? upload_url : `${API_BASE}${upload_url}`;
+        const putRes = await fetch(putUrl, {
+          method: "PUT",
+          credentials: mode === "local_fallback" ? "include" : "omit",
+          body: file,
+        });
+        if (!putRes.ok) {
+          row.querySelector("span.text-muted").textContent = "Upload failed";
+          continue;
         }
 
-        const originalText = submitBtn.textContent;
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Creating project...';
-        if (fileToUpload) {
-          progressWrap.classList.add('visible');
-          progressFill.style.width = '0%';
-          progressText.textContent = '0%';
-        }
+        await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/files/${file_id}/confirm`, {
+          method: "POST",
+        });
+        row.querySelector("span.text-muted").textContent = "Uploaded";
+      }
+    }
 
-        try {
-          const result = await api.projects.create(formData, fileToUpload ? (pct) => {
-            progressFill.style.width = `${pct}%`;
-            progressText.textContent = `${pct}%`;
-          } : undefined);
+    browseBtn?.addEventListener("click", () => fileInput.click());
+    fileInput?.addEventListener("change", () => uploadFiles(fileInput.files));
+    dropzone?.addEventListener("dragover", (e) => { e.preventDefault(); });
+    dropzone?.addEventListener("drop", (e) => {
+      e.preventDefault();
+      if (e.dataTransfer?.files?.length) uploadFiles(e.dataTransfer.files);
+    });
 
-          if (result && result.uploadedFile && result.project) {
-            api.cacheDeliverable(result.project.pro_id, result.uploadedFile);
-          }
-
-          api.saveDraft({
-            createdProject: result.project || null,
-            uploadedFile: result.uploadedFile || null,
-            notes,
-          });
-
-          window.location.href = 'payment.html';
-        } catch (err) {
-          api.showNotice(notice, 'error', err.message || 'Could not create project.');
-        } finally {
-          submitBtn.disabled = false;
-          submitBtn.textContent = originalText;
-          progressWrap.classList.remove('visible');
-        }
-      });
-    })();
+    loadProjectSnapshot();
   </script>
 </body>
 </html>
