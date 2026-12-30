@@ -50,6 +50,46 @@
     </div>
   </main>
 
+  <!-- Client Rating Modal -->
+  <div class="arc-modal-backdrop" id="ratingModal">
+    <div class="arc-modal-card" role="dialog" aria-modal="true" aria-labelledby="ratingModalTitle">
+      <div class="arc-modal-head">
+        <div>
+          <span class="eyebrow">Developer feedback</span>
+          <h3 class="mt-1" id="ratingModalTitle">Rate Developer</h3>
+          <p class="text-xs text-muted mt-1" id="ratingModalSub">Share your rating and review for the developer.</p>
+        </div>
+        <button type="button" class="arc-modal-close" id="closeRatingModalBtn" aria-label="Close">✕</button>
+      </div>
+      <form id="ratingForm" class="mt-3">
+        <input type="hidden" id="ratingProjectId" />
+        <div class="mb-3">
+          <label class="field-label">Star rating *</label>
+          <div class="star-picker" id="modalStarPicker">
+            <button type="button" class="star-btn" data-star="1">★</button>
+            <button type="button" class="star-btn" data-star="2">★</button>
+            <button type="button" class="star-btn" data-star="3">★</button>
+            <button type="button" class="star-btn" data-star="4">★</button>
+            <button type="button" class="star-btn" data-star="5">★</button>
+            <span class="text-xs text-muted" id="starLabel" style="margin-left:6px">5 / 5</span>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="field-label" for="ratingComment">Review comment (optional)</label>
+          <textarea class="input" id="ratingComment" placeholder="Share feedback on 3D quality, lighting, and communication..."></textarea>
+        </div>
+        <div class="mb-3 text-xs text-muted">
+          <label class="flex items-center gap-2" style="cursor:pointer">
+            <input type="checkbox" id="ratingMarkComplete" style="accent-color:var(--accent)" />
+            Approve delivery &amp; mark project completed (releases escrow)
+          </label>
+        </div>
+        <div id="ratingBanner" class="alert-banner"></div>
+        <button type="submit" class="btn btn-lavender btn-block" id="submitRatingBtn">Save Rating →</button>
+      </form>
+    </div>
+  </div>
+
   <footer class="footer">
     <div class="container footer-inner">
       <span><strong>ARC3D</strong> / Client workspace</span>
@@ -125,6 +165,13 @@
         const payLabel = p.paid_paise > 0
           ? `${fmtRupees(p.paid_paise)} (${p.payment_status})`
           : (p.payment_status && p.payment_status !== "unpaid" ? p.payment_status : "Unpaid");
+        const ck = p.developer_checklist || {};
+        const renderCheck = (ok, lbl) =>
+          `<div class="check-item ${ok ? "checked" : ""}"><span>${ok ? "☑" : "☐"}</span><span>${lbl}</span></div>`;
+        const ratingLine = p.client_rating
+          ? `<span class="badge badge-warning">★ ${p.client_rating}/5 Rated</span>`
+          : `<span class="text-xs text-dim">Not rated yet</span>`;
+
         return `
           <article class="card flex" style="flex-direction:column;justify-content:space-between;gap:14px">
             <div>
@@ -153,17 +200,89 @@
                 <span class="text-muted text-xs">3D Model</span>
                 <strong class="text-xs">${p.has_3d_model ? escapeHtml(p.latest_model_filename || "Ready") : "Awaiting upload"}</strong>
               </div>
+              <div class="kv-row" style="padding:4px 0">
+                <span class="text-muted text-xs">Your rating</span>
+                ${ratingLine}
+              </div>
+
+              <div class="checklist-box mt-2">
+                <div class="text-xs" style="font-weight:600;color:var(--text)">Developer checklist</div>
+                ${renderCheck(ck.model_exported, "3D model exported")}
+                ${renderCheck(ck.renders_verified, "Renders & textures verified")}
+                ${renderCheck(ck.ready_for_review, "Ready for client review")}
+              </div>
             </div>
 
             <div class="flex gap-2 flex-wrap">
               <a href="viewer.html?project_id=${p.id}" class="btn btn-lavender btn-sm">${p.has_3d_model ? "View 3D Model ↗" : "Open Viewer"}</a>
-              <a href="../payment.html?project_id=${p.id}" class="btn btn-outline btn-sm">Payment</a>
+              ${p.developer_id ? `<button type="button" class="btn btn-outline btn-sm" data-rate-id="${p.id}">${p.client_rating ? "Edit Rating ★" : "Rate Developer ★"}</button>` : ""}
+              <a href="../payment.html?project_id=${p.id}" class="btn btn-surface btn-sm">Payment</a>
               <a href="../share-resources.html?project_id=${p.id}" class="btn btn-surface btn-sm">Resources</a>
             </div>
           </article>
         `;
       }).join("");
+
+      grid.querySelectorAll("[data-rate-id]").forEach((btn) => {
+        btn.addEventListener("click", () => openRatingModal(Number(btn.dataset.rateId)));
+      });
     }
+
+    const ratingModal = document.getElementById("ratingModal");
+    const ratingForm = document.getElementById("ratingForm");
+    const starBtns = document.querySelectorAll("#modalStarPicker .star-btn");
+    const starLabel = document.getElementById("starLabel");
+    const ratingBanner = document.getElementById("ratingBanner");
+    let chosenStars = 5;
+
+    function paintStars(val) {
+      chosenStars = val;
+      starBtns.forEach((b) => b.classList.toggle("active", Number(b.dataset.star) <= val));
+      starLabel.textContent = `${val} / 5`;
+    }
+
+    starBtns.forEach((b) => b.addEventListener("click", () => paintStars(Number(b.dataset.star))));
+
+    function openRatingModal(pid) {
+      const p = projects.find((x) => x.id === pid);
+      if (!p) return;
+      document.getElementById("ratingProjectId").value = String(p.id);
+      document.getElementById("ratingModalTitle").textContent = `Rate ${p.developer_name || "Developer"}`;
+      document.getElementById("ratingModalSub").textContent = `Project: ${p.title} (ARC-${p.id})`;
+      document.getElementById("ratingComment").value = p.client_review || "";
+      document.getElementById("ratingMarkComplete").checked = p.status === "completed";
+      ratingBanner.className = "alert-banner";
+      ratingBanner.textContent = "";
+      paintStars(p.client_rating || 5);
+      ratingModal.classList.add("open");
+    }
+
+    document.getElementById("closeRatingModalBtn")?.addEventListener("click", () => ratingModal.classList.remove("open"));
+    ratingModal?.addEventListener("click", (e) => {
+      if (e.target === ratingModal) ratingModal.classList.remove("open");
+    });
+
+    ratingForm?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const pid = document.getElementById("ratingProjectId").value;
+      const comment = document.getElementById("ratingComment").value.trim();
+      const mark_completed = document.getElementById("ratingMarkComplete").checked;
+      const submitBtn = document.getElementById("submitRatingBtn");
+      submitBtn.disabled = true;
+      const res = await apiFetch(`/api/client/projects/${encodeURIComponent(pid)}/rating`, {
+        method: "POST",
+        body: JSON.stringify({ rating: chosenStars, comment, mark_completed }),
+      });
+      submitBtn.disabled = false;
+      if (!res.ok || !res.data.project) {
+        ratingBanner.className = "alert-banner error";
+        ratingBanner.textContent = res.data.message || "Could not save rating.";
+        return;
+      }
+      projects = projects.map((x) => (x.id === Number(pid) ? res.data.project : x));
+      ratingModal.classList.remove("open");
+      render();
+    });
 
     filterButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
