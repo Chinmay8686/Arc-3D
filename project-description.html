@@ -12,13 +12,13 @@
       <a href="index.html" class="brand">ARC<span>3D</span></a>
       <nav class="nav-center">
         <a href="find-developer.html" class="nav-link active">New project</a>
-        <a href="project-description.html" class="nav-link">My projects</a>
-        <a href="viewer.html" class="nav-link">3D viewer</a>
+        <a href="client/my-project.html" class="nav-link">My projects</a>
         <a href="client-payment-history.html" class="nav-link">Payments</a>
       </nav>
       <div class="nav-right">
         <span class="workspace-pill">Client workspace</span>
-        <span class="avatar-circle">RS</span>
+        <span class="avatar-circle" id="userAvatar">C</span>
+        <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Logout</button>
       </div>
     </div>
   </header>
@@ -30,11 +30,12 @@
       <p>Give your developer a brief they can work from, including scope, style, and delivery needs.</p>
     </div>
 
-    <div class="stepper-4">
+    <div class="stepper-5">
       <a href="find-developer.html" class="step-card done"><span class="step-badge">✓</span><span>Developer</span></a>
       <a href="project-description.html" class="step-card active"><span class="step-badge">02</span><span>Project brief</span></a>
-      <a href="share-resources.html" class="step-card"><span class="step-badge">03</span><span>Resources</span></a>
-      <a href="payment.html" class="step-card"><span class="step-badge">04</span><span>Payment</span></a>
+      <a href="share-resources.html" class="step-card" id="stepResources"><span class="step-badge">03</span><span>Resources</span></a>
+      <a href="client/viewer.html" class="step-card" id="stepViewer"><span class="step-badge">04</span><span>3D Viewer</span></a>
+      <a href="payment.html" class="step-card" id="stepPayment"><span class="step-badge">05</span><span>Payment</span></a>
     </div>
 
     <div class="split-main">
@@ -68,21 +69,27 @@
             <input class="input" id="neededBy" type="text" value="19 Dec 2026" />
           </div>
           <div>
-            <label class="field-label" for="budgetRange">Package</label>
+            <label class="field-label" for="budgetRange">Budget range</label>
             <select class="input" id="budgetRange">
-              <option value="">Loading packages...</option>
+              <option>₹5,000–₹10,000</option>
+              <option selected>₹10,000–₹20,000</option>
+              <option>₹20,000–₹35,000</option>
             </select>
           </div>
         </div>
-        <div id="briefNotice" class="api-notice mt-3"></div>
+        <p class="text-xs text-muted mt-3" id="briefStatus"></p>
       </section>
 
       <!-- Right Sidebar -->
       <aside class="flex" style="flex-direction:column;gap:16px">
         <div class="card-lavender">
           <span class="eyebrow-dark">Preferred developer</span>
-          <h3 class="mt-2" style="font-size:21px" id="selectedDevName">Select a developer</h3>
-          <div class="text-xs text-muted mt-1" id="selectedDevInfo">Choose a specialist in Step 01</div>
+          <h3 class="mt-2" style="font-size:21px" id="selectedDevName">Not selected yet</h3>
+          <div class="text-xs text-muted mt-1" id="selectedDevSpec">Select a 3D specialist</div>
+          <div class="flex gap-2 mt-2 flex-wrap">
+            <span class="badge badge-lavender-dark" id="selectedDevRating">★ 0.0 rating</span>
+            <span class="badge badge-lavender-dark" id="selectedDevRate">Open</span>
+          </div>
           <div class="mt-3">
             <a href="find-developer.html" class="btn btn-plum btn-sm">Change developer ↗</a>
           </div>
@@ -97,21 +104,8 @@
 
     <div class="flex-between mt-4">
       <a href="find-developer.html" class="btn btn-outline">← Back to developers</a>
-      <a href="share-resources.html" class="btn btn-lavender" id="continueResourcesBtn">Continue to resources →</a>
+      <button type="button" class="btn btn-lavender" id="saveAndContinueBtn">Continue to resources →</button>
     </div>
-
-    <section class="table-card mt-4" id="myProjectsSection">
-      <div class="flex-between flex-wrap">
-        <div>
-          <h3>My projects</h3>
-          <p class="text-xs text-dim mt-1">Projects fetched from your Arc3D workspace</p>
-        </div>
-        <a href="viewer.html" class="btn btn-surface btn-sm">Open 3D viewer ↗</a>
-      </div>
-      <div class="mt-3" id="myProjectsList">
-        <div class="skeleton-box" style="height:56px"></div>
-      </div>
-    </section>
   </main>
 
   <footer class="footer">
@@ -123,109 +117,120 @@
       </div>
     </div>
   </footer>
-  <script src="js/api.js"></script>
+
   <script src="js/app.js"></script>
-  <script>
-    (function () {
-      const api = window.Arc3DApi;
-      if (!api.requireAuth()) return;
+  <script type="module">
+    import { apiFetch, hydrateWorkspaceHeader } from "./js/api.js";
 
-      const draft = api.getDraft();
-      const projName = document.getElementById('projName');
-      const projIdea = document.getElementById('projIdea');
-      const modelType = document.getElementById('modelType');
-      const visualStyle = document.getElementById('visualStyle');
-      const neededBy = document.getElementById('neededBy');
-      const packageSelect = document.getElementById('budgetRange');
-      const briefNotice = document.getElementById('briefNotice');
-      const devNameEl = document.getElementById('selectedDevName');
-      const devInfoEl = document.getElementById('selectedDevInfo');
-      const projectsListEl = document.getElementById('myProjectsList');
-      let loadedPackages = [];
+    const params = new URLSearchParams(window.location.search);
+    let projectIdParam = params.get("id") || params.get("project_id") || sessionStorage.getItem("arc3d_active_project_id");
+    const devIdParam = params.get("developer_id") || sessionStorage.getItem("arc3d_selected_dev_id");
 
-      if (draft.name) projName.value = draft.name;
-      if (draft.description) projIdea.value = draft.description;
-      if (draft.modelType) modelType.value = draft.modelType;
-      if (draft.visualStyle) visualStyle.value = draft.visualStyle;
-      if (draft.neededBy) neededBy.value = draft.neededBy;
+    const projName = document.getElementById("projName");
+    const projIdea = document.getElementById("projIdea");
+    const modelType = document.getElementById("modelType");
+    const visualStyle = document.getElementById("visualStyle");
+    const neededBy = document.getElementById("neededBy");
+    const budgetRange = document.getElementById("budgetRange");
+    const statusEl = document.getElementById("briefStatus");
+    const continueBtn = document.getElementById("saveAndContinueBtn");
 
-      if (draft.developer) {
-        devNameEl.textContent = draft.developer.full_name || 'Selected developer';
-        devInfoEl.textContent = draft.developer.dev_info || draft.developer.email || '';
-      }
+    function budgetToPaise(label = "") {
+      if (label.includes("20,000")) return 25000 * 100;
+      if (label.includes("10,000")) return 15000 * 100;
+      return 7500 * 100;
+    }
 
-      async function loadPackages() {
-        try {
-          const data = await api.packages.list();
-          loadedPackages = (data && data.packages) || [];
-          if (!loadedPackages.length) {
-            packageSelect.innerHTML = '<option value="">No packages available</option>';
-            return;
-          }
-          packageSelect.innerHTML = loadedPackages.map((pk) => {
-            const selected = draft.pack_id && String(draft.pack_id) === String(pk.pack_id) ? 'selected' : '';
-            return `<option value="${api.escapeHtml(pk.pack_id)}" ${selected}>${api.escapeHtml(pk.pack_name)} — ${api.formatCurrencyINR(pk.pack_price)} (${api.escapeHtml(pk.pack_duration)})</option>`;
-          }).join('');
-        } catch (err) {
-          packageSelect.innerHTML = '<option value="">Unable to load packages</option>';
-          api.showNotice(briefNotice, 'error', err.message || 'Could not load packages.');
+    function syncStepLinks(pid) {
+      if (!pid) return;
+      const q = `?project_id=${encodeURIComponent(pid)}`;
+      document.getElementById("stepResources").href = `share-resources.html${q}`;
+      document.getElementById("stepViewer").href = `client/viewer.html${q}`;
+      document.getElementById("stepPayment").href = `payment.html${q}`;
+    }
+
+    async function loadDeveloperCard(targetDevId) {
+      if (!targetDevId) return;
+      const { ok, data } = await apiFetch("/api/client/developers");
+      if (!ok || !Array.isArray(data.developers)) return;
+      const dev = data.developers.find((d) => String(d.id) === String(targetDevId));
+      if (!dev) return;
+      sessionStorage.setItem("arc3d_selected_dev_id", String(dev.id));
+      sessionStorage.setItem("arc3d_selected_dev_name", dev.full_name);
+      document.getElementById("selectedDevName").textContent = dev.full_name;
+      document.getElementById("selectedDevSpec").textContent = dev.specialization || "3D Modeling";
+      document.getElementById("selectedDevRating").textContent = `★ ${Number(dev.rating || 0).toFixed(1)} rating`;
+      document.getElementById("selectedDevRate").textContent = `₹${(Number(dev.hourly_rate_paise || 0) / 100).toFixed(0)}/hr`;
+    }
+
+    async function loadExisting() {
+      const user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
+      if (!user) return;
+
+      let effectiveDevId = devIdParam;
+      if (projectIdParam) {
+        const { ok, status, data } = await apiFetch(`/api/client/projects/${encodeURIComponent(projectIdParam)}`);
+        if (status === 401 || status === 403) return;
+        if (ok && data.project) {
+          sessionStorage.setItem("arc3d_active_project_id", String(data.project.id));
+          projName.value = data.project.title || projName.value;
+          projIdea.value = data.project.description || projIdea.value;
+          if (data.project.category) modelType.value = data.project.category;
+          if (!effectiveDevId && data.project.developer_id) effectiveDevId = String(data.project.developer_id);
+          syncStepLinks(data.project.id);
+        } else {
+          projectIdParam = null;
+          sessionStorage.removeItem("arc3d_active_project_id");
         }
       }
+      await loadDeveloperCard(effectiveDevId);
+    }
 
-      async function loadProjects() {
-        try {
-          const data = await api.projects.list();
-          const projects = (data && data.projects) || [];
-          if (!projects.length) {
-            projectsListEl.innerHTML = '<div class="empty-state-box">No projects yet. Complete this brief and share resources to create your first project.</div>';
-            return;
-          }
-          projectsListEl.innerHTML = projects.map((p) => {
-            const title = api.getProjectTitle(p);
-            const link = api.getProjectModelLink(p);
-            const ext = link ? api.getFileExtension(link.originalName || link.url).replace('.', '').toUpperCase() : '';
-            return `
-              <div class="file-row mb-2">
-                <div>
-                  <strong class="text-sm">${api.escapeHtml(title)}</strong>
-                  <div class="text-xs text-muted">ARC-${api.escapeHtml(p.pro_id)} · ${api.escapeHtml(p.pack_name || 'Standard')} · ${api.formatCurrencyINR(p.pack_price)}</div>
-                </div>
-                <div class="flex gap-2 items-center">
-                  ${ext ? `<span class="badge badge-purple">${api.escapeHtml(ext)}</span>` : ''}
-                  <a href="viewer.html?projectId=${encodeURIComponent(p.pro_id)}" class="btn btn-lavender btn-sm">View 3D ↗</a>
-                </div>
-              </div>
-            `;
-          }).join('');
-        } catch (err) {
-          projectsListEl.innerHTML = `<div class="empty-state-box">${api.escapeHtml(err.message || 'Could not load projects.')}</div>`;
-        }
+    continueBtn?.addEventListener("click", async () => {
+      const title = projName.value.trim();
+      const baseIdea = projIdea.value.trim();
+      if (!title || !baseIdea) {
+        statusEl.textContent = "Please enter both a project name and description.";
+        return;
       }
 
-      document.getElementById('continueResourcesBtn').addEventListener('click', (e) => {
-        const name = projName.value.trim();
-        const description = projIdea.value.trim();
-        const packId = packageSelect.value;
-        if (!name || !description) {
-          e.preventDefault();
-          api.showNotice(briefNotice, 'warning', 'Please enter a project name and description.');
-          return;
-        }
-        const selectedPkg = loadedPackages.find((pk) => String(pk.pack_id) === String(packId)) || null;
-        api.saveDraft({
-          name,
-          description,
-          modelType: modelType.value,
-          visualStyle: visualStyle.value.trim(),
-          neededBy: neededBy.value.trim(),
-          pack_id: packId ? Number(packId) : null,
-          package: selectedPkg,
-        });
+      const description = baseIdea.includes("Style:")
+        ? baseIdea
+        : `${baseIdea}\nStyle: ${visualStyle.value.trim()} | Needed by: ${neededBy.value.trim()}`;
+      const selectedDev = devIdParam || sessionStorage.getItem("arc3d_selected_dev_id");
+      const payload = {
+        title,
+        description,
+        category: modelType.value,
+        budget_paise: budgetToPaise(budgetRange.value),
+        developer_id: selectedDev ? Number(selectedDev) : null,
+      };
+
+      continueBtn.disabled = true;
+      const endpoint = projectIdParam
+        ? `/api/client/projects/${encodeURIComponent(projectIdParam)}`
+        : "/api/client/projects";
+      const method = projectIdParam ? "PUT" : "POST";
+      const { ok, status, data } = await apiFetch(endpoint, {
+        method,
+        body: JSON.stringify(payload),
       });
+      continueBtn.disabled = false;
 
-      loadPackages();
-      loadProjects();
-    })();
+      if (status === 401 || status === 403) return;
+      if (!ok) {
+        statusEl.textContent = data.message || "Could not save project brief.";
+        return;
+      }
+
+      const savedProjectId = data.project_id || projectIdParam;
+      sessionStorage.setItem("arc3d_active_project_id", String(savedProjectId));
+      sessionStorage.setItem("arc3d_active_project_title", title);
+      sessionStorage.setItem("arc3d_active_budget_paise", String(payload.budget_paise));
+      window.location.href = `share-resources.html?project_id=${encodeURIComponent(savedProjectId)}`;
+    });
+
+    loadExisting();
   </script>
 </body>
 </html>
