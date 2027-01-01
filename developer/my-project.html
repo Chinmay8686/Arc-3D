@@ -33,7 +33,7 @@
       <a href="viewer.html" class="btn btn-lavender btn-sm">Open 3D Upload &amp; Viewer →</a>
     </div>
 
-    <div class="grid-3 mb-3">
+    <div class="grid-4 mb-3">
       <div class="card">
         <div class="text-xs text-muted">Total assigned</div>
         <div class="stat-num" id="statTotal">0</div>
@@ -48,6 +48,17 @@
         <div class="text-xs text-muted">Completed</div>
         <div class="stat-num" id="statCompleted">0</div>
         <div class="text-xs text-dim">Delivered and closed</div>
+      </div>
+      <div class="card">
+        <div class="flex-between">
+          <div class="text-xs text-muted">Your client rating</div>
+          <label class="check-item" style="cursor:pointer">
+            <input type="checkbox" id="myProjAvailToggle" checked />
+            <span class="text-xs" id="myProjAvailLabel">Available</span>
+          </label>
+        </div>
+        <div class="stat-num" id="statAvgRating">★ 0.0</div>
+        <div class="text-xs text-dim" id="statReviewsSub">0 client reviews</div>
       </div>
     </div>
 
@@ -66,6 +77,19 @@
     <div class="grid-3" id="devProjectsGrid">
       <div class="card"><p class="text-sm text-muted">Loading assigned projects...</p></div>
     </div>
+
+    <section class="card mt-4" id="clientReviewsSection">
+      <div class="flex-between flex-wrap mb-2">
+        <div>
+          <h3>Client Reviews &amp; Ratings</h3>
+          <p class="text-xs text-muted mt-1">Feedback submitted by clients on your completed and active projects.</p>
+        </div>
+        <span class="badge badge-warning" id="overallRatingPill">★ 0.0 / 5</span>
+      </div>
+      <div class="grid-3 mt-3" id="devReviewsGrid">
+        <p class="text-xs text-muted">Loading client reviews...</p>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -80,7 +104,7 @@
 
   <script src="../js/app.js"></script>
   <script type="module">
-    import { apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
+    import { apiFetch, getStoredUser, hydrateWorkspaceHeader } from "../js/api.js";
 
     const grid = document.getElementById("devProjectsGrid");
     const searchInput = document.getElementById("devProjectSearch");
@@ -213,6 +237,8 @@
           if (res.ok && res.data.project) {
             projects = projects.map((item) => (item.id === Number(pid) ? res.data.project : item));
             render();
+          } else {
+            cb.checked = !cb.checked;
           }
         });
       });
@@ -245,18 +271,77 @@
     });
     searchInput?.addEventListener("input", render);
 
-    async function init() {
-      const user = await hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] });
-      if (!user) return;
+    function renderReviews(revData) {
+      const avg = Number(revData?.average_rating || 0).toFixed(1);
+      const cnt = Number(revData?.reviews_count || 0);
+      const isAvail = revData?.is_available !== false;
+      const reviews = Array.isArray(revData?.reviews) ? revData.reviews : [];
 
-      const { ok, status, data } = await apiFetch("/api/developer/projects");
-      if (status === 401 || status === 403) return;
-      if (!ok) {
-        grid.innerHTML = `<div class="card"><p class="text-sm text-muted">${escapeHtml(data.message || "Could not load projects.")}</p></div>`;
+      document.getElementById("statAvgRating").textContent = `★ ${avg}`;
+      document.getElementById("statReviewsSub").textContent = `${cnt} ${cnt === 1 ? "client review" : "client reviews"}`;
+      document.getElementById("overallRatingPill").textContent = `★ ${avg} / 5 (${cnt})`;
+      const availCb = document.getElementById("myProjAvailToggle");
+      const availLbl = document.getElementById("myProjAvailLabel");
+      if (availCb) availCb.checked = isAvail;
+      if (availLbl) availLbl.textContent = isAvail ? "Available" : "Busy";
+
+      const revGrid = document.getElementById("devReviewsGrid");
+      if (!reviews.length) {
+        revGrid.innerHTML = `<p class="text-xs text-muted">No client ratings submitted yet.</p>`;
         return;
       }
-      projects = Array.isArray(data.projects) ? data.projects : [];
+      revGrid.innerHTML = reviews.map((r) => `
+        <div class="preview-box" style="padding:14px">
+          <div class="flex-between">
+            <strong class="text-xs">${escapeHtml(r.project_title || `Project #${r.project_id}`)}</strong>
+            <span class="badge badge-warning">★ ${r.rating} / 5</span>
+          </div>
+          <div class="text-xs text-dim mt-1">by ${escapeHtml(r.client_name || "Client")}</div>
+          <p class="text-xs text-muted mt-2">${r.comment ? `"${escapeHtml(r.comment)}"` : "Rated without written comment."}</p>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("myProjAvailToggle")?.addEventListener("change", async (e) => {
+      const cb = e.currentTarget;
+      const lbl = document.getElementById("myProjAvailLabel");
+      const res = await apiFetch("/api/developer/availability", {
+        method: "PATCH",
+        body: JSON.stringify({ is_available: cb.checked }),
+      });
+      if (res.ok) {
+        if (lbl) lbl.textContent = res.data.is_available ? "Available" : "Busy";
+      } else {
+        cb.checked = !cb.checked;
+      }
+    });
+
+    async function init() {
+      const hasCached = Boolean(getStoredUser());
+      let user, projRes, revRes;
+      if (hasCached) {
+        [user, projRes, revRes] = await Promise.all([
+          hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] }),
+          apiFetch("/api/developer/projects"),
+          apiFetch("/api/developer/reviews"),
+        ]);
+        if (!user) return;
+      } else {
+        user = await hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] });
+        if (!user) return;
+        [projRes, revRes] = await Promise.all([
+          apiFetch("/api/developer/projects"),
+          apiFetch("/api/developer/reviews"),
+        ]);
+      }
+      if (projRes.status === 401 || projRes.status === 403) return;
+      if (!projRes.ok) {
+        grid.innerHTML = `<div class="card"><p class="text-sm text-muted">${escapeHtml(projRes.data.message || "Could not load projects.")}</p></div>`;
+        return;
+      }
+      projects = Array.isArray(projRes.data.projects) ? projRes.data.projects : [];
       render();
+      if (revRes.ok) renderReviews(revRes.data);
     }
 
     init();

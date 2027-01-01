@@ -53,7 +53,7 @@
         <h3>Transactions</h3>
         <div class="flex gap-2 flex-wrap">
           <button type="button" class="btn btn-surface btn-sm" id="statusFilterBtn">All statuses ▾</button>
-          <button type="button" class="btn btn-surface btn-sm">Last 90 days ▾</button>
+          <button type="button" class="btn btn-surface btn-sm" id="dateFilterBtn">All time ▾</button>
           <button type="button" class="btn btn-outline btn-sm" id="exportCsvBtn">Export CSV ↓</button>
         </div>
       </div>
@@ -91,7 +91,7 @@
 
   <script src="js/app.js"></script>
   <script type="module">
-    import { apiFetch, hydrateWorkspaceHeader } from "./js/api.js";
+    import { apiFetch, getStoredUser, hydrateWorkspaceHeader } from "./js/api.js";
 
     const tbody = document.getElementById("clientPaymentsBody");
     const countLabel = document.getElementById("txCountLabel");
@@ -100,11 +100,14 @@
     const pendingAmountStat = document.getElementById("pendingAmountStat");
     const pendingSubStat = document.getElementById("pendingSubStat");
     const statusFilterBtn = document.getElementById("statusFilterBtn");
+    const dateFilterBtn = document.getElementById("dateFilterBtn");
     const exportCsvBtn = document.getElementById("exportCsvBtn");
 
     let allRows = [];
     let statusFilter = "all";
+    let dateDays = 0;
     const filters = ["all", "escrow_funded", "released", "initiated"];
+    const dateOptions = [0, 30, 90];
 
     function escapeHtml(v = "") {
       return String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -116,7 +119,7 @@
 
     function badgeClass(status = "") {
       if (status === "released" || status === "escrow_funded" || status === "paid") return "badge-success";
-      if (status === "failed") return "badge-warning";
+      if (status === "refunded") return "badge-info";
       return "badge-warning";
     }
 
@@ -132,9 +135,15 @@
       pendingAmountStat.textContent = fmtRupees(pendingPaise);
       pendingSubStat.textContent = `${pendingRows.length} ${pendingRows.length === 1 ? "invoice" : "invoices"} awaiting payment`;
 
-      const filtered = statusFilter === "all"
-        ? allRows
-        : allRows.filter((r) => r.status === statusFilter);
+      const cutoffMs = dateDays > 0 ? Date.now() - dateDays * 86400 * 1000 : 0;
+      const filtered = allRows.filter((r) => {
+        if (statusFilter !== "all" && r.status !== statusFilter) return false;
+        if (cutoffMs && r.created_at) {
+          const ts = Date.parse(r.created_at);
+          if (!Number.isNaN(ts) && ts < cutoffMs) return false;
+        }
+        return true;
+      });
 
       if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-sm text-muted">No payments found in MySQL.</td></tr>`;
@@ -145,7 +154,7 @@
       tbody.innerHTML = filtered.map((pay) => `
         <tr>
           <td><strong>PAY-${pay.id}</strong></td>
-          <td>Project #${pay.project_id} · ${escapeHtml(pay.milestone_label || "Milestone")}</td>
+          <td>${escapeHtml(pay.project_title || `Project #${pay.project_id}`)} · ${escapeHtml(pay.milestone_label || "Milestone")}</td>
           <td class="text-muted">${escapeHtml(pay.provider || "gateway")}</td>
           <td>${fmtRupees(pay.amount_paise)}</td>
           <td><span class="badge ${badgeClass(pay.status)}">${escapeHtml(pay.status)}</span></td>
@@ -160,6 +169,12 @@
       const idx = filters.indexOf(statusFilter);
       statusFilter = filters[(idx + 1) % filters.length];
       statusFilterBtn.textContent = `${statusFilter === "all" ? "All statuses" : statusFilter} ▾`;
+      render();
+    });
+
+    dateFilterBtn?.addEventListener("click", () => {
+      dateDays = dateOptions[(dateOptions.indexOf(dateDays) + 1) % dateOptions.length];
+      dateFilterBtn.textContent = dateDays === 0 ? "All time ▾" : `Last ${dateDays} days ▾`;
       render();
     });
 
@@ -178,9 +193,19 @@
     });
 
     async function load() {
-      const user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
-      if (!user) return;
-      const { ok, status, data } = await apiFetch("/api/client/payments");
+      let user, res;
+      if (getStoredUser()) {
+        [user, res] = await Promise.all([
+          hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] }),
+          apiFetch("/api/client/payments"),
+        ]);
+        if (!user) return;
+      } else {
+        user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
+        if (!user) return;
+        res = await apiFetch("/api/client/payments");
+      }
+      const { ok, status, data } = res;
       if (status === 401 || status === 403) return;
       allRows = ok && Array.isArray(data.payments) ? data.payments : [];
       render();

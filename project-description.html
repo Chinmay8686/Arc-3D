@@ -43,12 +43,12 @@
       <section class="card">
         <h3>Project details</h3>
         <div class="mt-3">
-          <label class="field-label" for="projName">Project name</label>
-          <input class="input" id="projName" type="text" value="Two-storey family villa" />
+          <label class="field-label" for="projName">Project name *</label>
+          <input class="input" id="projName" type="text" placeholder="e.g. Two-storey family villa" />
         </div>
         <div class="mt-3">
-          <label class="field-label" for="projIdea">Describe your idea</label>
-          <textarea class="input" id="projIdea">Create exterior and living-area renders for a two-storey villa. Use warm stone, timber accents, and natural daylight. Include two exterior views, two interior views, and a textured model.</textarea>
+          <label class="field-label" for="projIdea">Describe your idea *</label>
+          <textarea class="input" id="projIdea" placeholder="Describe the views, materials, lighting, dimensions, and deliverable formats you need..."></textarea>
         </div>
         <div class="form-2col mt-3">
           <div>
@@ -123,6 +123,11 @@
     import { apiFetch, hydrateWorkspaceHeader } from "./js/api.js";
 
     const params = new URLSearchParams(window.location.search);
+    if (params.get("new") === "1") {
+      sessionStorage.removeItem("arc3d_active_project_id");
+      sessionStorage.removeItem("arc3d_active_project_title");
+      sessionStorage.removeItem("arc3d_active_budget_paise");
+    }
     let projectIdParam = params.get("id") || params.get("project_id") || sessionStorage.getItem("arc3d_active_project_id");
     const devIdParam = params.get("developer_id") || sessionStorage.getItem("arc3d_selected_dev_id");
 
@@ -139,6 +144,13 @@
       if (label.includes("20,000")) return 25000 * 100;
       if (label.includes("10,000")) return 15000 * 100;
       return 7500 * 100;
+    }
+
+    function paiseToBudgetLabel(paise = 0) {
+      const inr = Number(paise || 0) / 100;
+      if (inr >= 20000) return "₹20,000–₹35,000";
+      if (inr >= 10000) return "₹10,000–₹20,000";
+      return "₹5,000–₹10,000";
     }
 
     function syncStepLinks(pid) {
@@ -173,9 +185,15 @@
         if (status === 401 || status === 403) return;
         if (ok && data.project) {
           sessionStorage.setItem("arc3d_active_project_id", String(data.project.id));
-          projName.value = data.project.title || projName.value;
-          projIdea.value = data.project.description || projIdea.value;
-          if (data.project.category) modelType.value = data.project.category;
+          projName.value = data.project.title || "";
+          projIdea.value = data.project.description || "";
+          if (data.project.category) {
+            const hasOption = Array.from(modelType.options).some((o) => o.value === data.project.category || o.text === data.project.category);
+            if (hasOption) modelType.value = data.project.category;
+          }
+          if (Number(data.project.budget_paise || 0) > 0) {
+            budgetRange.value = paiseToBudgetLabel(data.project.budget_paise);
+          }
           if (!effectiveDevId && data.project.developer_id) effectiveDevId = String(data.project.developer_id);
           syncStepLinks(data.project.id);
         } else {
@@ -190,9 +208,12 @@
       const title = projName.value.trim();
       const baseIdea = projIdea.value.trim();
       if (!title || !baseIdea) {
+        statusEl.style.color = "#fda4af";
         statusEl.textContent = "Please enter both a project name and description.";
         return;
       }
+      statusEl.style.color = "";
+      statusEl.textContent = "Saving project brief...";
 
       const description = baseIdea.includes("Style:")
         ? baseIdea

@@ -123,6 +123,10 @@
             <button type="button" class="star-btn" data-v-star="5">★</button>
           </div>
           <textarea class="input mt-2" id="viewerReviewInput" style="min-height:66px" placeholder="Write a review for your developer..."></textarea>
+          <label class="flex items-center gap-2 mt-2 text-xs text-muted" style="cursor:pointer">
+            <input type="checkbox" id="viewerMarkComplete" style="accent-color:var(--accent)" />
+            Approve delivery &amp; mark completed
+          </label>
           <div class="text-xs text-muted mt-2" id="viewerRatingStatus"></div>
           <button type="button" class="btn btn-lavender btn-sm btn-block mt-2" id="viewerSaveRatingBtn">Submit Rating ★</button>
         </div>
@@ -266,6 +270,11 @@
         ratingCard.style.display = p.developer_id ? "block" : "none";
         paintViewerStars(p.client_rating || 5);
         document.getElementById("viewerReviewInput").value = p.client_review || "";
+        const markCb = document.getElementById("viewerMarkComplete");
+        if (markCb) {
+          markCb.checked = p.status === "completed";
+          markCb.disabled = p.status === "completed";
+        }
         document.getElementById("viewerRatingStatus").textContent = p.client_rating
           ? `Saved rating: ★ ${p.client_rating}/5`
           : "";
@@ -364,12 +373,17 @@
         body: JSON.stringify({
           rating: viewerSelectedStars,
           comment: document.getElementById("viewerReviewInput").value.trim(),
+          mark_completed: Boolean(document.getElementById("viewerMarkComplete")?.checked),
         }),
       });
       btn.disabled = false;
       if (res.ok) {
         statusEl.style.color = "var(--success-fg)";
         statusEl.textContent = `Saved ★ ${viewerSelectedStars}/5 rating! Developer average: ★ ${res.data.developer_average_rating}`;
+        if (res.data.project) {
+          sidebarStatus.textContent = res.data.project.status || sidebarStatus.textContent;
+          sidebarPayment.textContent = res.data.project.payment_status || sidebarPayment.textContent;
+        }
       } else {
         statusEl.style.color = "#fda4af";
         statusEl.textContent = res.data.message || "Could not save rating.";

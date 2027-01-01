@@ -105,7 +105,7 @@
   </div>
   <script src="../js/app.js"></script>
   <script type="module">
-    import { apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
+    import { apiFetch, getStoredUser, hydrateWorkspaceHeader } from "../js/api.js";
 
     const tbody = document.getElementById("developersBody");
     const countLabel = document.getElementById("devsCountLabel");
@@ -190,10 +190,19 @@
     });
 
     async function init() {
-      const user = await hydrateWorkspaceHeader({ expectedRole: "admin" });
-      if (!user) return;
-
-      const { ok, status, data } = await apiFetch("/api/admin/developers");
+      let user, res;
+      if (getStoredUser()) {
+        [user, res] = await Promise.all([
+          hydrateWorkspaceHeader({ expectedRole: "admin" }),
+          apiFetch("/api/admin/developers"),
+        ]);
+        if (!user) return;
+      } else {
+        user = await hydrateWorkspaceHeader({ expectedRole: "admin" });
+        if (!user) return;
+        res = await apiFetch("/api/admin/developers");
+      }
+      const { ok, status, data } = res;
       if (status === 401 || status === 403) return;
       if (!ok) {
         tbody.innerHTML = `<tr><td colspan="6" class="text-sm text-muted">${escapeHtml(data.message || "Failed to load developers.")}</td></tr>`;

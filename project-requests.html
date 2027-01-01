@@ -24,10 +24,25 @@
   </header>
 
   <main class="container page-shell">
-    <div class="page-title-block">
-      <span class="eyebrow">Developer workspace / Requests</span>
-      <h1>Project requests</h1>
-      <p>Review incoming briefs, confirm scope and timing, and accept the projects you can take on.</p>
+    <div class="flex-between flex-wrap page-title-block">
+      <div>
+        <span class="eyebrow">Developer workspace / Requests</span>
+        <h1>Project requests</h1>
+        <p>Review incoming briefs, confirm scope and timing, and accept the projects you can take on.</p>
+      </div>
+      <div class="card" style="padding:12px 16px;min-width:250px">
+        <div class="flex-between gap-2">
+          <div>
+            <div class="text-xs text-muted">Client rating</div>
+            <div style="font-size:18px;font-weight:700" id="devAvgRating">★ 0.0 / 5</div>
+            <div class="text-xs text-dim" id="devReviewsCount">0 client reviews</div>
+          </div>
+          <label class="check-item" style="cursor:pointer">
+            <input type="checkbox" id="devAvailToggle" checked />
+            <span class="text-xs" id="devAvailLabel">Available</span>
+          </label>
+        </div>
+      </div>
     </div>
 
     <div class="filter-bar">
@@ -70,7 +85,7 @@
 
   <script src="js/app.js"></script>
   <script type="module">
-    import { apiFetch, hydrateWorkspaceHeader } from "./js/api.js";
+    import { apiFetch, getStoredUser, hydrateWorkspaceHeader } from "./js/api.js";
 
     const grid = document.getElementById("requestsGrid");
     const countLabel = document.getElementById("reqCountLabel");
@@ -85,15 +100,39 @@
     }
 
     async function loadRequests() {
-      const user = await hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] });
-      if (!user) return;
-
-      const [reqRes, projRes] = await Promise.all([
-        apiFetch("/api/developer/requests"),
-        apiFetch("/api/developer/projects"),
-      ]);
+      const hasCached = Boolean(getStoredUser());
+      let user, reqRes, projRes, revRes;
+      if (hasCached) {
+        [user, reqRes, projRes, revRes] = await Promise.all([
+          hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] }),
+          apiFetch("/api/developer/requests"),
+          apiFetch("/api/developer/projects"),
+          apiFetch("/api/developer/reviews"),
+        ]);
+        if (!user) return;
+      } else {
+        user = await hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] });
+        if (!user) return;
+        [reqRes, projRes, revRes] = await Promise.all([
+          apiFetch("/api/developer/requests"),
+          apiFetch("/api/developer/projects"),
+          apiFetch("/api/developer/reviews"),
+        ]);
+      }
 
       if (reqRes.status === 401 || reqRes.status === 403 || projRes.status === 401 || projRes.status === 403) return;
+
+      if (revRes.ok) {
+        const avg = Number(revRes.data.average_rating || 0).toFixed(1);
+        const cnt = Number(revRes.data.reviews_count || 0);
+        const isAvail = revRes.data.is_available !== false;
+        document.getElementById("devAvgRating").textContent = `★ ${avg} / 5`;
+        document.getElementById("devReviewsCount").textContent = `${cnt} ${cnt === 1 ? "client review" : "client reviews"}`;
+        const availToggle = document.getElementById("devAvailToggle");
+        const availLabel = document.getElementById("devAvailLabel");
+        if (availToggle) availToggle.checked = isAvail;
+        if (availLabel) availLabel.textContent = isAvail ? "Available" : "Busy";
+      }
 
       const requests = reqRes.ok && Array.isArray(reqRes.data.requests) ? reqRes.data.requests : [];
       const projects = projRes.ok && Array.isArray(projRes.data.projects) ? projRes.data.projects : [];
@@ -114,14 +153,15 @@
           const payout = (Number(proj.budget_paise || 0) / 100).toFixed(2);
           const cardClass = idx === 0 ? "card-lavender req-card" : "card req-card";
           const btnClass = idx === 0 ? "btn btn-plum btn-sm" : "btn btn-outline btn-sm";
+          const fallbackTag = proj.status === "assigned" ? "pending" : (proj.status === "cancelled" ? "rejected" : "accepted");
           return `
-            <article class="${cardClass}" data-tags="pending">
+            <article class="${cardClass}" data-tags="${fallbackTag}">
               <div class="flex-between">
                 <span class="text-xs" style="font-weight:700">ARC-${proj.id}</span>
                 <span class="badge">${escapeHtml(proj.status || "assigned")}</span>
               </div>
               <h3 class="mt-2" style="font-size:21px">${escapeHtml(proj.title)}</h3>
-              <div class="text-xs text-muted mt-1" style="font-weight:600">${escapeHtml(proj.category || "3D Brief")}</div>
+              <div class="text-xs text-muted mt-1" style="font-weight:600">${escapeHtml(proj.category || "3D Brief")} · ${escapeHtml(proj.client_name || `Client #${proj.client_id}`)}</div>
               <p class="text-xs text-muted mt-2">${escapeHtml(proj.description || "Assigned client project.")}</p>
               <div class="mt-3">
                 <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Est. budget</span><strong class="text-xs">₹${payout}</strong></div>
@@ -138,8 +178,9 @@
       grid.innerHTML = requests
         .map((r, idx) => {
           const proj = projectMap.get(r.project_id);
-          const title = proj ? proj.title : `Project #${r.project_id}`;
+          const title = r.project_title || (proj ? proj.title : `Project #${r.project_id}`);
           const category = proj ? proj.category : "3D Brief";
+          const clientName = r.client_name || (proj ? proj.client_name : "");
           const payout = (Number(r.proposed_amount_paise || 0) / 100).toFixed(2);
           const cardClass = idx === 0 ? "card-lavender req-card" : "card req-card";
           const btnClass = idx === 0 ? "btn btn-plum btn-sm" : "btn btn-outline btn-sm";
@@ -150,7 +191,7 @@
                 <span class="badge">${escapeHtml(r.status || "pending")}</span>
               </div>
               <h3 class="mt-2" style="font-size:21px">${escapeHtml(title)}</h3>
-              <div class="text-xs text-muted mt-1" style="font-weight:600">${escapeHtml(category)}</div>
+              <div class="text-xs text-muted mt-1" style="font-weight:600">${escapeHtml(category)}${clientName ? ` · ${escapeHtml(clientName)}` : ""}</div>
               <p class="text-xs text-muted mt-2">${escapeHtml(r.message || "Incoming project brief.")}</p>
               <div class="mt-3">
                 <div class="kv-row" style="padding:4px 0"><span class="text-muted text-xs">Est. payout</span><strong class="text-xs">₹${payout}</strong></div>
@@ -180,6 +221,20 @@
         });
       });
     }
+
+    document.getElementById("devAvailToggle")?.addEventListener("change", async (e) => {
+      const cb = e.currentTarget;
+      const lbl = document.getElementById("devAvailLabel");
+      const res = await apiFetch("/api/developer/availability", {
+        method: "PATCH",
+        body: JSON.stringify({ is_available: cb.checked }),
+      });
+      if (res.ok) {
+        if (lbl) lbl.textContent = res.data.is_available ? "Available" : "Busy";
+      } else {
+        cb.checked = !cb.checked;
+      }
+    });
 
     loadRequests();
   </script>

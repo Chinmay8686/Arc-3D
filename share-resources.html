@@ -136,14 +136,22 @@
     const savedTitle = sessionStorage.getItem("arc3d_active_project_title");
     if (savedTitle && snapshotTitle) snapshotTitle.textContent = savedTitle;
 
+    function escapeHtml(value = "") {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
     function appendRow(name, sizeBytes, stateText) {
       const row = document.createElement("div");
       row.className = "file-row";
       row.innerHTML = `
         <div class="flex items-center gap-2">
           <span class="text-sm">📄</span>
-          <strong class="text-sm">${name}</strong>
-          <span class="text-xs text-muted">${(sizeBytes / (1024 * 1024)).toFixed(2)} MB · ${stateText}</span>
+          <strong class="text-sm">${escapeHtml(name)}</strong>
+          <span class="text-xs text-muted">${(sizeBytes / (1024 * 1024)).toFixed(2)} MB · ${escapeHtml(stateText)}</span>
         </div>
       `;
       rowsList.appendChild(row);
@@ -207,8 +215,9 @@
         await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/files/${file_id}/confirm`, {
           method: "POST",
         });
-        row.querySelector("span.text-muted").textContent = "Uploaded";
+        row.querySelector("span.text-muted").textContent = `${(file.size / (1024 * 1024)).toFixed(2)} MB · Uploaded`;
       }
+      fileInput.value = "";
     }
 
     browseBtn?.addEventListener("click", () => fileInput.click());

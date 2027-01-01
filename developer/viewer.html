@@ -397,7 +397,17 @@
         if (res.ok && res.data.project) {
           assignedProjects = assignedProjects.map((p) => (p.id === Number(pid) ? res.data.project : p));
           cb.closest(".check-item")?.classList.toggle("checked", cb.checked);
-          if (statusEl) statusEl.textContent = "Checklist saved & synced to client view.";
+          projectClientHint.textContent = `Client: ${res.data.project.client_name || `Client #${res.data.project.client_id}`} · Status: ${res.data.project.status}`;
+          if (statusEl) {
+            statusEl.style.color = "var(--success-fg)";
+            statusEl.textContent = "Checklist saved & synced to client view.";
+          }
+        } else {
+          cb.checked = !cb.checked;
+          if (statusEl) {
+            statusEl.style.color = "#fda4af";
+            statusEl.textContent = res.data.message || "Could not save checklist.";
+          }
         }
       });
     });

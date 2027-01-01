@@ -2,6 +2,12 @@
 (function () {
   'use strict';
 
+  function syncCardVisibility(el) {
+    const pillOk = el.dataset.pillMatch !== '0';
+    const searchOk = el.dataset.searchMatch !== '0';
+    el.style.display = (pillOk && searchOk) ? '' : 'none';
+  }
+
   // Pill filter groups (visual toggle + optional target card filtering)
   document.querySelectorAll('[data-pill-group]').forEach(group => {
     const pills = group.querySelectorAll('.filter-pill');
@@ -14,7 +20,8 @@
         if (targetSelector && filterKey) {
           document.querySelectorAll(targetSelector).forEach(card => {
             const tags = (card.getAttribute('data-tags') || '').toLowerCase();
-            card.style.display = (filterKey === 'all' || tags.includes(filterKey.toLowerCase())) ? '' : 'none';
+            card.dataset.pillMatch = (filterKey === 'all' || tags.includes(filterKey.toLowerCase())) ? '1' : '0';
+            syncCardVisibility(card);
           });
         }
       });
@@ -27,7 +34,8 @@
     input.addEventListener('input', () => {
       const q = input.value.trim().toLowerCase();
       document.querySelectorAll(sel).forEach(el => {
-        el.style.display = (!q || el.textContent.toLowerCase().includes(q)) ? '' : 'none';
+        el.dataset.searchMatch = (!q || el.textContent.toLowerCase().includes(q)) ? '1' : '0';
+        syncCardVisibility(el);
       });
     });
   });
@@ -41,9 +49,9 @@
     });
   });
 
-  // Segmented role switch (Sign in page)
+  // Segmented role switch (only for standalone static pages without module auth)
   const segBtns = document.querySelectorAll('[data-role-seg]');
-  if (segBtns.length) {
+  if (segBtns.length && !document.getElementById('authTabs')) {
     let selectedRole = 'client';
     segBtns.forEach(b => {
       b.addEventListener('click', () => {
@@ -61,86 +69,56 @@
     }
   }
 
-  // Developer selection cards (Find a developer page)
-  document.querySelectorAll('[data-select-dev]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const cards = document.querySelectorAll('.dev-select-card');
-      cards.forEach(c => {
-        c.classList.remove('card-lavender');
-        c.classList.add('card');
-        const b = c.querySelector('.dev-status-badge');
-        if (b) { b.className = 'badge badge-success dev-status-badge'; b.textContent = 'Available'; }
-        const selBtn = c.querySelector('[data-select-dev]');
-        if (selBtn) selBtn.style.display = 'inline-flex';
-        const profBtn = c.querySelector('.dev-prof-btn');
-        if (profBtn) { profBtn.className = 'btn btn-outline btn-sm dev-prof-btn'; }
+  // Static fallback only if no dynamic module controls #developersGrid
+  if (!document.getElementById('developersGrid')) {
+    document.querySelectorAll('[data-select-dev]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cards = document.querySelectorAll('.dev-select-card');
+        cards.forEach(c => {
+          c.classList.remove('card-lavender');
+          c.classList.add('card');
+          const b = c.querySelector('.dev-status-badge');
+          if (b) { b.className = 'badge badge-success dev-status-badge'; b.textContent = 'Available'; }
+          const selBtn = c.querySelector('[data-select-dev]');
+          if (selBtn) selBtn.style.display = 'inline-flex';
+          const profBtn = c.querySelector('.dev-prof-btn');
+          if (profBtn) { profBtn.className = 'btn btn-outline btn-sm dev-prof-btn'; }
+        });
+        const card = btn.closest('.dev-select-card');
+        if (card) {
+          card.classList.remove('card');
+          card.classList.add('card-lavender');
+          const b = card.querySelector('.dev-status-badge');
+          if (b) { b.className = 'badge badge-lavender-dark dev-status-badge'; b.textContent = '✓ Selected'; }
+          btn.style.display = 'none';
+          const profBtn = card.querySelector('.dev-prof-btn');
+          if (profBtn) { profBtn.className = 'btn btn-plum btn-sm dev-prof-btn'; }
+        }
       });
-      const card = btn.closest('.dev-select-card');
-      if (card) {
-        card.classList.remove('card');
-        card.classList.add('card-lavender');
-        const b = card.querySelector('.dev-status-badge');
-        if (b) { b.className = 'badge badge-lavender-dark dev-status-badge'; b.textContent = '✓ Selected'; }
-        btn.style.display = 'none';
-        const profBtn = card.querySelector('.dev-prof-btn');
-        if (profBtn) { profBtn.className = 'btn btn-plum btn-sm dev-prof-btn'; }
-      }
     });
-  });
+  }
 
-  // Dropzone file list addition (Share resources & Upload project)
+  // Static dropzone fallback only if no ES module page handles #dropzoneBox
   const dz = document.getElementById('dropzoneBox');
   const fileInput = document.getElementById('fileInput');
   const fileList = document.getElementById('fileRowsList');
-  if (dz && fileInput && fileList) {
-    const selectedFiles = [];
-    window.Arc3DSelectedFiles = selectedFiles;
-
-    const escapeName = (str) => String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-
-    const formatSize = (bytes) => {
-      if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
-      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-    };
-
-    const addFile = (file) => {
-      const id = 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-      selectedFiles.push({ id, file });
-
+  const isModuleManagedDropzone = document.getElementById('uploadStatus') !== null;
+  if (dz && fileInput && fileList && !isModuleManagedDropzone) {
+    const addRow = (name, size) => {
       const row = document.createElement('div');
       row.className = 'file-row';
-      row.dataset.fileId = id;
-      row.innerHTML = `<div class="flex items-center gap-2"><span class="text-sm">📄</span><strong class="text-sm">${escapeName(file.name)}</strong><span class="text-xs text-muted">${formatSize(file.size)}</span></div><button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px" data-remove-file="${id}">Remove</button>`;
-      const removeBtn = row.querySelector('[data-remove-file]');
-      removeBtn.addEventListener('click', () => {
-        const idx = selectedFiles.findIndex((item) => item.id === id);
-        if (idx >= 0) selectedFiles.splice(idx, 1);
-        row.remove();
-        document.dispatchEvent(new CustomEvent('arc3d:files-changed', { detail: { files: selectedFiles.map((s) => s.file) } }));
-      });
+      row.innerHTML = `<div class="flex items-center gap-2"><span class="text-sm">📄</span><strong class="text-sm">${name}</strong><span class="text-xs text-muted">${size}</span></div><button type="button" class="btn btn-outline btn-sm" style="padding:4px 10px" onclick="this.closest('.file-row').remove()">Remove</button>`;
       fileList.appendChild(row);
     };
-
-    const handleFiles = (files) => {
-      Array.from(files || []).forEach(addFile);
-      document.dispatchEvent(new CustomEvent('arc3d:files-changed', { detail: { files: selectedFiles.map((s) => s.file) } }));
-    };
-
     dz.addEventListener('click', () => fileInput.click());
     dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
     dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
     dz.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dz.classList.remove('dragover');
-      handleFiles(e.dataTransfer.files);
+      e.preventDefault(); dz.classList.remove('dragover');
+      Array.from(e.dataTransfer.files).forEach(f => addRow(f.name, (f.size / (1024 * 1024)).toFixed(1) + ' MB'));
     });
     fileInput.addEventListener('change', () => {
-      handleFiles(fileInput.files);
-      fileInput.value = '';
+      Array.from(fileInput.files).forEach(f => addRow(f.name, (f.size / (1024 * 1024)).toFixed(1) + ' MB'));
     });
   }
 })();

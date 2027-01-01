@@ -110,7 +110,7 @@
 
   <script src="../js/app.js"></script>
   <script type="module">
-    import { apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
+    import { apiFetch, getStoredUser, hydrateWorkspaceHeader } from "../js/api.js";
 
     const tbody = document.getElementById("adminProjectsBody");
     const footerCount = document.getElementById("adminFooterCount");
@@ -174,13 +174,22 @@
     });
 
     async function loadAdmin() {
-      const user = await hydrateWorkspaceHeader({ expectedRole: "admin" });
-      if (!user) return;
-
-      const [ovRes, projRes] = await Promise.all([
-        apiFetch("/api/admin/overview"),
-        apiFetch("/api/admin/projects"),
-      ]);
+      let user, ovRes, projRes;
+      if (getStoredUser()) {
+        [user, ovRes, projRes] = await Promise.all([
+          hydrateWorkspaceHeader({ expectedRole: "admin" }),
+          apiFetch("/api/admin/overview"),
+          apiFetch("/api/admin/projects"),
+        ]);
+        if (!user) return;
+      } else {
+        user = await hydrateWorkspaceHeader({ expectedRole: "admin" });
+        if (!user) return;
+        [ovRes, projRes] = await Promise.all([
+          apiFetch("/api/admin/overview"),
+          apiFetch("/api/admin/projects"),
+        ]);
+      }
       if (ovRes.status === 401 || ovRes.status === 403 || projRes.status === 401 || projRes.status === 403) return;
 
       if (ovRes.ok && ovRes.data.counts) {

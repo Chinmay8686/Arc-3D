@@ -82,12 +82,17 @@
 
   <script src="js/app.js"></script>
   <script type="module">
-    import { apiFetch, hydrateWorkspaceHeader } from "./js/api.js";
+    import { apiFetch, getStoredUser, hydrateWorkspaceHeader } from "./js/api.js";
 
     const grid = document.getElementById("developersGrid");
     const countLabel = document.getElementById("devCountLabel");
     const params = new URLSearchParams(window.location.search);
-    const activeProjectId = params.get("project_id") || sessionStorage.getItem("arc3d_active_project_id");
+    if (params.get("new") === "1") {
+      sessionStorage.removeItem("arc3d_active_project_id");
+      sessionStorage.removeItem("arc3d_active_project_title");
+      sessionStorage.removeItem("arc3d_active_budget_paise");
+    }
+    const activeProjectId = params.get("project_id") || "";
 
     function escapeHtml(value = "") {
       return String(value)
@@ -115,13 +120,22 @@
       function paint() {
         cards.forEach((card) => {
           const isSelected = card.dataset.devId === selectedId;
+          const isAvail = card.dataset.available !== "0";
           card.className = isSelected ? "card-lavender dev-select-card" : "card dev-select-card";
           const badge = card.querySelector(".dev-status-badge");
           const btn = card.querySelector("[data-select-dev]");
           const prof = card.querySelector(".dev-prof-btn");
           if (badge) {
-            badge.className = isSelected ? "badge badge-lavender-dark dev-status-badge" : "badge badge-success dev-status-badge";
-            badge.textContent = isSelected ? "✓ Selected" : "Available";
+            if (isSelected) {
+              badge.className = "badge badge-lavender-dark dev-status-badge";
+              badge.textContent = "✓ Selected";
+            } else if (isAvail) {
+              badge.className = "badge badge-success dev-status-badge";
+              badge.textContent = "Available";
+            } else {
+              badge.className = "badge badge-warning dev-status-badge";
+              badge.textContent = "Busy";
+            }
           }
           if (btn) btn.style.display = isSelected ? "none" : "";
           if (prof) prof.className = isSelected ? "btn btn-plum btn-sm dev-prof-btn" : "btn btn-outline btn-sm dev-prof-btn";
@@ -145,9 +159,19 @@
     }
 
     async function loadDevelopers() {
-      const user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
-      if (!user) return;
-      const { ok, status, data } = await apiFetch("/api/client/developers");
+      let user, res;
+      if (getStoredUser()) {
+        [user, res] = await Promise.all([
+          hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] }),
+          apiFetch("/api/client/developers"),
+        ]);
+        if (!user) return;
+      } else {
+        user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
+        if (!user) return;
+        res = await apiFetch("/api/client/developers");
+      }
+      const { ok, status, data } = res;
       if (status === 401 || status === 403) return;
 
       if (!ok || !Array.isArray(data.developers)) {
@@ -168,18 +192,20 @@
         .map((dev) => {
           const rate = (Number(dev.hourly_rate_paise || 0) / 100).toFixed(0);
           const rating = Number(dev.rating || 0).toFixed(1);
+          const revCount = Number(dev.reviews_count || 0);
+          const ratingLabel = revCount > 0 ? `★ ${rating} (${revCount})` : `★ ${rating}`;
           const tags = inferTags(dev.specialization, dev.skills);
           return `
-            <article class="card dev-select-card" data-dev-id="${dev.id}" data-dev-name="${escapeHtml(dev.full_name)}" data-tags="${escapeHtml(tags)}">
+            <article class="card dev-select-card" data-dev-id="${dev.id}" data-dev-name="${escapeHtml(dev.full_name)}" data-available="${dev.is_available ? "1" : "0"}" data-tags="${escapeHtml(tags)}">
               <div class="flex-between">
                 <div style="width:36px;height:36px;border-radius:10px;background:var(--surface-pill);display:grid;place-items:center">🧊</div>
-                <span class="badge badge-success dev-status-badge">Available</span>
+                <span class="badge ${dev.is_available ? "badge-success" : "badge-warning"} dev-status-badge">${dev.is_available ? "Available" : "Busy"}</span>
               </div>
               <h3 class="mt-3" style="font-size:21px">${escapeHtml(dev.full_name)}</h3>
               <div class="text-xs text-muted mt-1" style="font-weight:600">${escapeHtml(dev.specialization || "3D Modeling")}</div>
               <p class="text-xs text-muted mt-2">${escapeHtml(dev.bio || "3D modeling, rendering, and project delivery.")}</p>
               <div class="grid-3 mt-3" style="gap:10px">
-                <div><div style="font-size:17px;font-weight:700">${rating}</div><div class="text-xs text-muted">Rating</div></div>
+                <div><div style="font-size:17px;font-weight:700">${ratingLabel}</div><div class="text-xs text-muted">Rating</div></div>
                 <div><div style="font-size:17px;font-weight:700">₹${rate}</div><div class="text-xs text-muted">Per hr</div></div>
                 <div><div style="font-size:17px;font-weight:700">${dev.is_available ? "Open" : "Busy"}</div><div class="text-xs text-muted">Status</div></div>
               </div>

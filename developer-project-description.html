@@ -26,46 +26,31 @@
   <main class="container page-shell">
     <div class="flex-between flex-wrap page-title-block">
       <div>
-        <span class="eyebrow">Developer workspace / Requests / ARC-1052</span>
-        <h1>Two-storey family villa</h1>
-        <p>Review the client brief, deliverables, and reference files before accepting.</p>
+        <span class="eyebrow" id="projEyebrow">Developer workspace / Requests</span>
+        <h1 id="projHeading">Loading project brief...</h1>
+        <p>Review the client brief, deliverables, checklist, and reference files.</p>
       </div>
-      <span class="badge badge-purple">Awaiting response</span>
+      <span class="badge badge-purple" id="projStatusBadge">Loading</span>
     </div>
 
     <div class="split-main">
       <!-- Client Brief -->
       <section class="card">
         <h3>Client brief</h3>
-        <p class="text-sm text-muted mt-2">Create exterior and living-area renders for a two-storey villa. Use warm stone, timber accents, and natural daylight.</p>
+        <p class="text-sm text-muted mt-2" id="projBrief">Loading project details from MySQL...</p>
 
         <hr class="divider" />
         <h4>Expected deliverables</h4>
-        <div class="flex mt-2" style="flex-direction:column;gap:10px">
-          <div class="text-sm"><span class="text-accent" style="font-weight:700;margin-right:10px">01</span> Two exterior renders</div>
-          <div class="text-sm"><span class="text-accent" style="font-weight:700;margin-right:10px">02</span> Two interior renders</div>
-          <div class="text-sm"><span class="text-accent" style="font-weight:700;margin-right:10px">03</span> One textured model for browser preview and download</div>
+        <div class="flex mt-2" style="flex-direction:column;gap:10px" id="deliverablesList">
+          <div class="text-sm"><span class="text-accent" style="font-weight:700;margin-right:10px">01</span> 3D geometry &amp; scene assembly matching brief</div>
+          <div class="text-sm"><span class="text-accent" style="font-weight:700;margin-right:10px">02</span> Verified materials, lighting &amp; textures</div>
+          <div class="text-sm"><span class="text-accent" style="font-weight:700;margin-right:10px">03</span> Exported GLB / GLTF / OBJ model for client browser preview</div>
         </div>
 
         <hr class="divider" />
         <h4>Reference files</h4>
-        <div class="flex mt-2" style="flex-direction:column;gap:8px">
-          <div class="file-row">
-            <div class="flex items-center gap-2">
-              <span class="text-sm">📄</span>
-              <strong class="text-sm">villa_floor_plans.pdf</strong>
-              <span class="text-xs text-muted">2.4 MB</span>
-            </div>
-            <a href="#" class="text-xs" style="font-weight:600">Download ↓</a>
-          </div>
-          <div class="file-row">
-            <div class="flex items-center gap-2">
-              <span class="text-sm">📄</span>
-              <strong class="text-sm">materials_reference.jpg</strong>
-              <span class="text-xs text-muted">1.8 MB</span>
-            </div>
-            <a href="#" class="text-xs" style="font-weight:600">Download ↓</a>
-          </div>
+        <div class="flex mt-2" style="flex-direction:column;gap:8px" id="refFilesList">
+          <p class="text-xs text-muted">Loading reference files...</p>
         </div>
       </section>
 
@@ -73,19 +58,30 @@
       <aside class="flex" style="flex-direction:column;gap:16px">
         <div class="card-lavender">
           <span class="eyebrow-dark">Request summary</span>
-          <h3 class="mt-2" style="font-size:21px">Riya Sharma</h3>
+          <h3 class="mt-2" style="font-size:21px" id="clientNameEl">Client</h3>
           <div class="mt-2">
-            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Package</span><strong>Standard</strong></div>
-            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Delivery due</span><strong>19 Dec 2026</strong></div>
-            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Client payment</span><strong>Confirmed</strong></div>
-            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Estimated payout</span><strong>₹11,699.10</strong></div>
+            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Category</span><strong id="clientPkgEl">—</strong></div>
+            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Created</span><strong id="clientDateEl">—</strong></div>
+            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Client payment</span><strong id="clientPayEl">—</strong></div>
+            <div class="kv-row" style="padding:5px 0"><span class="text-muted">Budget</span><strong id="clientBudgetEl">—</strong></div>
           </div>
           <p class="text-xs text-muted mt-2">Payout is released after the client approves delivery.</p>
         </div>
 
         <div class="card">
-          <h4>Client note</h4>
-          <p class="text-xs text-muted mt-2">The ground-floor plan is final. Use the material board as a guide.</p>
+          <h4>Developer Checklist</h4>
+          <p class="text-xs text-muted mt-1">Checked items are visible directly on the client's project &amp; viewer.</p>
+          <div class="checklist-box mt-2" id="descChecklistBox">
+            <label class="check-item"><input type="checkbox" data-desc-check="model_exported" /><span>3D model exported</span></label>
+            <label class="check-item"><input type="checkbox" data-desc-check="renders_verified" /><span>Renders &amp; textures verified</span></label>
+            <label class="check-item"><input type="checkbox" data-desc-check="ready_for_review" /><span>Ready for client review</span></label>
+          </div>
+          <div class="text-xs text-muted mt-2" id="descChecklistStatus"></div>
+        </div>
+
+        <div class="card">
+          <h4>Client Rating &amp; Review</h4>
+          <div class="text-xs text-muted mt-2" id="descRatingDisplay">No client rating submitted yet.</div>
         </div>
       </aside>
     </div>
@@ -95,7 +91,8 @@
       <div class="flex gap-2">
         <button type="button" class="btn btn-outline" id="declineReqBtn" style="display:none">Decline request</button>
         <button type="button" class="btn btn-lavender" id="acceptReqBtn" style="display:none">Accept project →</button>
-        <a href="developer/my-project.html" class="btn btn-lavender" id="acceptProjLink">Go to My projects →</a>
+        <a href="upload-project.html" class="btn btn-outline" id="uploadFilesLink">Upload files</a>
+        <a href="developer/viewer.html" class="btn btn-lavender" id="acceptProjLink">Open 3D Viewer →</a>
       </div>
     </div>
   </main>
@@ -111,67 +108,152 @@
   </footer>
   <script src="js/app.js"></script>
   <script type="module">
-    import { API_BASE, apiFetch, hydrateWorkspaceHeader } from "./js/api.js";
+    import { API_BASE, apiFetch, getStoredUser, hydrateWorkspaceHeader } from "./js/api.js";
 
     const params = new URLSearchParams(window.location.search);
-    const projectId = params.get("id") || params.get("project_id");
+    let projectId = params.get("id") || params.get("project_id");
 
     function escapeHtml(v = "") {
-      return String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      return String(v)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
     }
 
     async function init() {
-      const user = await hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] });
-      if (!user || !projectId) return;
+      const hasCached = Boolean(getStoredUser());
+      let user, projRes, filesRes, reqRes;
 
-      const [projRes, filesRes, reqRes] = await Promise.all([
-        apiFetch(`/api/developer/projects/${encodeURIComponent(projectId)}`),
-        apiFetch(`/api/projects/${encodeURIComponent(projectId)}/files`),
-        apiFetch("/api/developer/requests"),
-      ]);
-      if (!projRes.ok || !projRes.data.project) return;
+      if (projectId && hasCached) {
+        [user, projRes, filesRes, reqRes] = await Promise.all([
+          hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] }),
+          apiFetch(`/api/developer/projects/${encodeURIComponent(projectId)}`),
+          apiFetch(`/api/projects/${encodeURIComponent(projectId)}/files`),
+          apiFetch("/api/developer/requests"),
+        ]);
+        if (!user) return;
+      } else if (!projectId && hasCached) {
+        const [u, listRes, rRes] = await Promise.all([
+          hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] }),
+          apiFetch("/api/developer/projects"),
+          apiFetch("/api/developer/requests"),
+        ]);
+        user = u;
+        if (!user) return;
+        const list = listRes.ok && Array.isArray(listRes.data.projects) ? listRes.data.projects : [];
+        if (!list.length) {
+          document.getElementById("projHeading").textContent = "No project selected";
+          document.getElementById("projBrief").textContent = "Open a request from Project Requests or accept an assignment to view its brief here.";
+          document.getElementById("projStatusBadge").textContent = "Empty";
+          document.getElementById("refFilesList").innerHTML = `<p class="text-xs text-muted">No files to display.</p>`;
+          return;
+        }
+        projectId = String(list[0].id);
+        projRes = { ok: true, data: { project: list[0] } };
+        reqRes = rRes;
+        filesRes = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/files`);
+      } else {
+        user = await hydrateWorkspaceHeader({ expectedRole: ["developer", "admin"] });
+        if (!user) return;
+        if (!projectId) {
+          const [listRes, rRes] = await Promise.all([
+            apiFetch("/api/developer/projects"),
+            apiFetch("/api/developer/requests"),
+          ]);
+          const list = listRes.ok && Array.isArray(listRes.data.projects) ? listRes.data.projects : [];
+          if (!list.length) {
+            document.getElementById("projHeading").textContent = "No project selected";
+            document.getElementById("projBrief").textContent = "Open a request from Project Requests or accept an assignment to view its brief here.";
+            document.getElementById("projStatusBadge").textContent = "Empty";
+            document.getElementById("refFilesList").innerHTML = `<p class="text-xs text-muted">No files to display.</p>`;
+            return;
+          }
+          projectId = String(list[0].id);
+          projRes = { ok: true, data: { project: list[0] } };
+          reqRes = rRes;
+          filesRes = await apiFetch(`/api/projects/${encodeURIComponent(projectId)}/files`);
+        } else {
+          [projRes, filesRes, reqRes] = await Promise.all([
+            apiFetch(`/api/developer/projects/${encodeURIComponent(projectId)}`),
+            apiFetch(`/api/projects/${encodeURIComponent(projectId)}/files`),
+            apiFetch("/api/developer/requests"),
+          ]);
+        }
+      }
+      if (!projRes.ok || !projRes.data.project) {
+        document.getElementById("projHeading").textContent = "Project not found";
+        document.getElementById("projBrief").textContent = projRes.data.message || "Could not load this project brief.";
+        return;
+      }
       const p = projRes.data.project;
 
-      const h1 = document.querySelector("h1");
-      const eyebrow = document.querySelector(".page-title-block .eyebrow");
-      const briefPara = document.querySelector("section.card p");
-      const statusBadge = document.querySelector(".page-title-block .badge");
-      if (eyebrow) eyebrow.textContent = `Developer workspace / Requests / ARC-${p.id}`;
-      if (h1) h1.textContent = p.title || h1.textContent;
-      if (briefPara) briefPara.textContent = p.description || briefPara.textContent;
-      if (statusBadge) statusBadge.textContent = p.status || "assigned";
+      document.getElementById("projEyebrow").textContent = `Developer workspace / Requests / ARC-${p.id}`;
+      document.getElementById("projHeading").textContent = p.title || `Project #${p.id}`;
+      document.getElementById("projBrief").textContent = p.description || "";
+      document.getElementById("projStatusBadge").textContent = p.status || "assigned";
 
-      const asideHeading = document.querySelector(".card-lavender h3");
-      const asideRows = document.querySelectorAll(".card-lavender .kv-row strong");
-      if (asideHeading) asideHeading.textContent = p.client_name || `Client #${p.client_id}`;
-      if (asideRows.length >= 4) {
-        asideRows[0].textContent = p.category || "3D Brief";
-        asideRows[1].textContent = p.created_at ? new Date(p.created_at).toLocaleDateString("en-IN") : "—";
-        asideRows[2].textContent = p.payment_status || "unpaid";
-        asideRows[3].textContent = `₹${(Number(p.budget_paise || 0) / 100).toLocaleString("en-IN")}`;
+      document.getElementById("clientNameEl").textContent = p.client_name || `Client #${p.client_id}`;
+      document.getElementById("clientPkgEl").textContent = p.category || "3D Brief";
+      document.getElementById("clientDateEl").textContent = p.created_at ? new Date(p.created_at).toLocaleDateString("en-IN") : "—";
+      document.getElementById("clientPayEl").textContent = p.payment_status || "unpaid";
+      document.getElementById("clientBudgetEl").textContent = `₹${(Number(p.budget_paise || 0) / 100).toLocaleString("en-IN")}`;
+
+      const ck = p.developer_checklist || {};
+      document.querySelectorAll("[data-desc-check]").forEach((cb) => {
+        cb.checked = Boolean(ck[cb.dataset.descCheck]);
+        cb.closest(".check-item")?.classList.toggle("checked", cb.checked);
+        cb.addEventListener("change", async () => {
+          const statusEl = document.getElementById("descChecklistStatus");
+          const res = await apiFetch(`/api/developer/projects/${encodeURIComponent(p.id)}/checklist`, {
+            method: "PATCH",
+            body: JSON.stringify({ [cb.dataset.descCheck]: cb.checked }),
+          });
+          if (res.ok && res.data.project) {
+            cb.closest(".check-item")?.classList.toggle("checked", cb.checked);
+            document.getElementById("projStatusBadge").textContent = res.data.project.status;
+            if (statusEl) {
+              statusEl.style.color = "var(--success-fg)";
+              statusEl.textContent = "Checklist saved & synced to client view.";
+            }
+          } else {
+            cb.checked = !cb.checked;
+            if (statusEl) {
+              statusEl.style.color = "#fda4af";
+              statusEl.textContent = res.data.message || "Could not save checklist.";
+            }
+          }
+        });
+      });
+
+      const ratingEl = document.getElementById("descRatingDisplay");
+      if (ratingEl) {
+        ratingEl.innerHTML = p.client_rating
+          ? `<span class="badge badge-warning">★ ${p.client_rating} / 5</span>${p.client_review ? `<p class="text-xs text-muted mt-2">"${escapeHtml(p.client_review)}"</p>` : ""}`
+          : "No client rating submitted yet.";
       }
 
-      const filesContainer = document.querySelector("section.card .flex.mt-2:last-of-type");
+      const filesContainer = document.getElementById("refFilesList");
       const files = filesRes.ok && Array.isArray(filesRes.data.files) ? filesRes.data.files : [];
-      if (filesContainer) {
-        if (!files.length) {
-          filesContainer.innerHTML = `<p class="text-xs text-muted">No reference files uploaded yet.</p>`;
-        } else {
-          filesContainer.innerHTML = files.map((f) => `
-            <div class="file-row">
-              <div class="flex items-center gap-2">
-                <span class="text-sm">📄</span>
-                <strong class="text-sm">${escapeHtml(f.original_filename)}</strong>
-                <span class="text-xs text-muted">${(Number(f.file_size_bytes || 0) / (1024 * 1024)).toFixed(2)} MB</span>
-              </div>
-              <a href="${API_BASE}${f.download_url}" class="text-xs" style="font-weight:600">Download ↓</a>
+      if (!files.length) {
+        filesContainer.innerHTML = `<p class="text-xs text-muted">No reference files uploaded yet.</p>`;
+      } else {
+        filesContainer.innerHTML = files.map((f) => `
+          <div class="file-row">
+            <div class="flex items-center gap-2">
+              <span class="text-sm">📄</span>
+              <strong class="text-sm">${escapeHtml(f.original_filename)}</strong>
+              <span class="text-xs text-muted">${(Number(f.file_size_bytes || 0) / (1024 * 1024)).toFixed(2)} MB</span>
             </div>
-          `).join("");
-        }
+            <a href="${API_BASE}${f.download_url}" class="text-xs" style="font-weight:600">Download ↓</a>
+          </div>
+        `).join("");
       }
 
       const acceptLink = document.getElementById("acceptProjLink");
+      const uploadLink = document.getElementById("uploadFilesLink");
       if (acceptLink) acceptLink.href = `developer/viewer.html?project_id=${p.id}`;
+      if (uploadLink) uploadLink.href = `upload-project.html?project_id=${p.id}`;
 
       const reqs = reqRes.ok && Array.isArray(reqRes.data.requests) ? reqRes.data.requests : [];
       const matchingReq = reqs.find((r) => String(r.project_id) === String(p.id) && r.status === "pending");

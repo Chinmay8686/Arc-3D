@@ -262,6 +262,7 @@
         openAuthModal({
           initialRole: targetRole,
           redirectTo: dest,
+          requiredRoles: [targetRole, "admin"],
           bannerMessage: currentUser
             ? `Currently signed in as ${currentUser.role}. Sign in as ${targetRole} to open this flow.`
             : "",
@@ -278,6 +279,7 @@
       openAuthModal({
         initialRole: "client",
         redirectTo: "admin/clients.html",
+        requiredRoles: ["admin"],
         bannerMessage: "Sign in with an Admin account to access the Admin console.",
       });
     });

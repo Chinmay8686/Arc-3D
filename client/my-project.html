@@ -11,7 +11,7 @@
     <div class="container topbar-inner">
       <a href="../index.html" class="brand">ARC<span>3D</span></a>
       <nav class="nav-center">
-        <a href="../find-developer.html" class="nav-link">New project</a>
+        <a href="../find-developer.html?new=1" class="nav-link">New project</a>
         <a href="my-project.html" class="nav-link active">My projects</a>
         <a href="../client-payment-history.html" class="nav-link">Payments</a>
       </nav>
@@ -30,7 +30,10 @@
         <h1>My projects</h1>
         <p>Track your assigned 3D briefs, preview delivered models in Three.js, and manage payments.</p>
       </div>
-      <a href="../find-developer.html" class="btn btn-lavender btn-sm">+ New project</a>
+      <div class="flex gap-2">
+        <button type="button" class="btn btn-outline btn-sm" id="refreshProjectsBtn">↻ Refresh status</button>
+        <a href="../find-developer.html?new=1" class="btn btn-lavender btn-sm">+ New project</a>
+      </div>
     </div>
 
     <div class="filter-bar mb-3">
@@ -102,7 +105,7 @@
 
   <script src="../js/app.js"></script>
   <script type="module">
-    import { apiFetch, hydrateWorkspaceHeader } from "../js/api.js";
+    import { apiFetch, getStoredUser, hydrateWorkspaceHeader } from "../js/api.js";
 
     const grid = document.getElementById("clientProjectsGrid");
     const searchInput = document.getElementById("projectSearch");
@@ -250,7 +253,9 @@
       document.getElementById("ratingModalTitle").textContent = `Rate ${p.developer_name || "Developer"}`;
       document.getElementById("ratingModalSub").textContent = `Project: ${p.title} (ARC-${p.id})`;
       document.getElementById("ratingComment").value = p.client_review || "";
-      document.getElementById("ratingMarkComplete").checked = p.status === "completed";
+      const markCb = document.getElementById("ratingMarkComplete");
+      markCb.checked = p.status === "completed";
+      markCb.disabled = p.status === "completed";
       ratingBanner.className = "alert-banner";
       ratingBanner.textContent = "";
       paintStars(p.client_rating || 5);
@@ -294,10 +299,7 @@
     });
     searchInput?.addEventListener("input", render);
 
-    async function init() {
-      const user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
-      if (!user) return;
-
+    async function loadProjects() {
       const { ok, status, data } = await apiFetch("/api/client/projects");
       if (status === 401 || status === 403) return;
       if (!ok) {
@@ -306,6 +308,22 @@
       }
       projects = Array.isArray(data.projects) ? data.projects : [];
       render();
+    }
+
+    document.getElementById("refreshProjectsBtn")?.addEventListener("click", loadProjects);
+
+    async function init() {
+      if (getStoredUser()) {
+        const [user] = await Promise.all([
+          hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] }),
+          loadProjects(),
+        ]);
+        if (!user) return;
+      } else {
+        const user = await hydrateWorkspaceHeader({ expectedRole: ["client", "admin"] });
+        if (!user) return;
+        await loadProjects();
+      }
     }
 
     init();
